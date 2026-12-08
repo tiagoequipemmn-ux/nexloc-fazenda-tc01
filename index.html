@@ -92,26 +92,34 @@
 
       <!-- ABA 1: PAINEL -->
       <section id="aba-painel" class="space-y-4">
+        <div class="flex items-center justify-between bg-white border rounded-2xl px-4 py-2.5 shadow-sm">
+          <p class="text-sm font-bold text-gray-800">📅 <span id="painel-data">—</span></p>
+          <p id="painel-resumo-dia" class="text-xs text-gray-500 font-bold text-right"></p>
+        </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="card p-4 border-l-4 border-green-600 cursor-pointer active:scale-[0.98] transition select-none" onclick="irParaFinanceiro('NexLoc','entradas','extrato')">
-            <p class="text-xs text-gray-500 font-semibold">Receita NexLoc (Mês)</p>
-            <p id="kpi-receita" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
-            <p id="kpi-receita-det" class="text-[11px] text-gray-500 mt-0.5">Mensal: R$ 0 | Horas: R$ 0 | Guincho: R$ 0</p>
+            <div class="flex justify-between items-start"><span class="text-lg leading-none">💰</span><span class="text-gray-300 font-black leading-none">›</span></div>
+            <p class="text-xs text-gray-500 font-semibold mt-1.5">Receita NexLoc (Mês)</p>
+            <p id="kpi-receita" class="text-xl font-extrabold text-green-700 mt-0.5">R$ 0,00</p>
+            <p id="kpi-receita-det" class="text-[11px] text-gray-500 mt-0.5 leading-tight">Mensal: R$ 0 | Horas: R$ 0 | Guincho: R$ 0</p>
           </div>
           <div class="card p-4 border-l-4 border-amber-500 cursor-pointer active:scale-[0.98] transition select-none" onclick="irParaFinanceiro('ambas','saidas','extrato')">
-            <p class="text-xs text-gray-500 font-semibold">Custos Frota & Operação</p>
-            <p id="kpi-custos-mes" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
-            <p id="kpi-custos-det" class="text-[11px] text-gray-500 mt-0.5">NexLoc: R$ 0 | Fazenda: R$ 0</p>
+            <div class="flex justify-between items-start"><span class="text-lg leading-none">📉</span><span class="text-gray-300 font-black leading-none">›</span></div>
+            <p class="text-xs text-gray-500 font-semibold mt-1.5">Custos Frota & Operação</p>
+            <p id="kpi-custos-mes" class="text-xl font-extrabold text-red-600 mt-0.5">R$ 0,00</p>
+            <p id="kpi-custos-det" class="text-[11px] text-gray-500 mt-0.5 leading-tight">NexLoc: R$ 0 | Fazenda: R$ 0</p>
           </div>
           <div class="card p-4 border-l-4 border-blue-600 cursor-pointer active:scale-[0.98] transition select-none" onclick="irParaFinanceiro('ambas','todos','topo')">
-            <p class="text-xs text-gray-500 font-semibold">Saldo / Margem do Mês</p>
-            <p id="kpi-saldo" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
-            <p id="kpi-saldo-det" class="text-[11px] text-gray-500 mt-0.5">—</p>
+            <div class="flex justify-between items-start"><span class="text-lg leading-none">⚖️</span><span class="text-gray-300 font-black leading-none">›</span></div>
+            <p class="text-xs text-gray-500 font-semibold mt-1.5">Saldo / Margem do Mês</p>
+            <p id="kpi-saldo" class="text-xl font-extrabold text-gray-900 mt-0.5">R$ 0,00</p>
+            <p id="kpi-saldo-det" class="text-[11px] text-gray-500 mt-0.5 leading-tight">—</p>
           </div>
           <div class="card p-4 border-l-4 border-purple-600 cursor-pointer active:scale-[0.98] transition select-none" onclick="mudarAba('maquinas')">
-            <p class="text-xs text-gray-500 font-semibold">Frota & Operação Hoje</p>
-            <p id="kpi-maquinas" class="text-xl font-extrabold text-gray-900 mt-1">0 máquinas</p>
-            <p id="kpi-maquinas-det" class="text-[11px] text-gray-500 mt-0.5">—</p>
+            <div class="flex justify-between items-start"><span class="text-lg leading-none">🚜</span><span class="text-gray-300 font-black leading-none">›</span></div>
+            <p class="text-xs text-gray-500 font-semibold mt-1.5">Frota & Operação Hoje</p>
+            <p id="kpi-maquinas" class="text-xl font-extrabold text-gray-900 mt-0.5">0 máquinas</p>
+            <div id="kpi-maquinas-det" class="flex flex-wrap gap-1 mt-1.5"><span class="text-[11px] text-gray-500">—</span></div>
           </div>
         </div>
 
@@ -1753,6 +1761,8 @@
       document.getElementById('kpi-saldo').textContent = formatarMoeda(saldo);
       document.getElementById('kpi-saldo').className = 'text-xl font-extrabold mt-1 ' + (saldo >= 0 ? 'text-green-700' : 'text-red-600');
       document.getElementById('kpi-saldo-det').textContent = saldo >= 0 ? `Mês positivo • A receber (mensal): ${formatarMoeda(aReceber)}` : `Mês negativo • A receber (mensal): ${formatarMoeda(aReceber)}`;
+      const elData = document.getElementById('painel-data');
+      if (elData) { const d = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); elData.textContent = d.charAt(0).toUpperCase() + d.slice(1); }
       const contratosAtivos = state.contratos.filter(c => c.status === 'Ativo').length;
       const agendaHoje = state.agenda.filter(a => a.data_hora && String(a.data_hora).slice(0, 10) === hoje.toISOString().slice(0, 10)).length;
       const hojeStr2 = hoje.toISOString().slice(0, 10);
@@ -1765,7 +1775,9 @@
       });
       const emUso = statusMaq.filter(x => x.status !== 'Pátio').length;
       document.getElementById('kpi-maquinas').textContent = `${state.maquinas.length} máquina(s) • ${emUso} em uso`;
-      document.getElementById('kpi-maquinas-det').innerHTML = `${statusMaq.map(x => `<button onclick="event.stopPropagation();abrirDetalhesMaquina('${x.id}')" class="font-bold text-green-800 underline underline-offset-2">${x.codigo}</button>: ${x.status}`).join(' • ') || '—'}${agendaHoje ? ' • ' + agendaHoje + ' agendamento(s) hoje' : ''}`;
+      const elResumoDia = document.getElementById('painel-resumo-dia');
+      if (elResumoDia) { const nAvisos = (window._avisosAtuais || []).length; elResumoDia.textContent = `${agendaHoje} agendamento(s) hoje${nAvisos ? ' • ' + nAvisos + ' aviso(s)' : ' • tudo em dia ✅'}`; }
+      document.getElementById('kpi-maquinas-det').innerHTML = statusMaq.length ? statusMaq.map(x => `<button onclick="event.stopPropagation();abrirDetalhesMaquina('${x.id}')" class="font-bold px-2 py-0.5 rounded-full text-[11px] ${x.status === 'Pátio' ? 'bg-gray-100 text-gray-600' : 'bg-green-100 text-green-800'}">${x.codigo} • ${x.status}</button>`).join('') : '<span class="text-[11px] text-gray-500">—</span>';
 
       // Próximas manutenções
       const manutEl = document.getElementById('lista-proximas-manut');
