@@ -37,15 +37,32 @@
       <h1 class="text-2xl font-extrabold text-gray-900">NexLoc & Fazenda TC</h1>
       <p class="text-sm text-gray-500 mt-1 mb-6">Gestão de Frota, Locações e Fazenda • Rio Branco - AC</p>
 
-      <form id="form-login" class="space-y-4 text-left">
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <button type="button" onclick="alternarLogin('usuario')" id="btn-modo-usuario" class="py-2.5 rounded-xl bg-green-700 text-white font-bold text-sm">Entrar como usuário</button>
+        <button type="button" onclick="alternarLogin('equipe')" id="btn-modo-equipe" class="py-2.5 rounded-xl bg-gray-200 text-gray-800 font-bold text-sm">Senha da equipe</button>
+      </div>
+      <form id="form-login-usuario" class="space-y-4 text-left">
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Usuário</label>
+          <select id="login-usuario" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Senha do usuário</label>
+          <input type="password" id="login-senha-usuario" required placeholder="Digite sua senha"
+            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
+        </div>
+        <div id="login-erro-usuario" class="hidden bg-red-50 border border-red-300 text-red-700 text-sm p-3 rounded-xl"></div>
+        <button type="submit" id="btn-entrar-usuario" class="w-full py-3.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-base shadow-lg transition">Entrar</button>
+      </form>
+      <form id="form-login" class="space-y-4 text-left hidden">
         <div>
           <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Seu Nome (Autor dos registros)</label>
-          <input type="text" id="login-nome" required placeholder="Ex: Tiago, João, Pedro..."
+          <input type="text" id="login-nome" placeholder="Ex: Tiago, João, Pedro..."
             class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
         </div>
         <div>
           <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Senha da Equipe</label>
-          <input type="password" id="login-senha" required placeholder="Digite a senha compartilhada"
+          <input type="password" id="login-senha" placeholder="Digite a senha compartilhada"
             class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
         </div>
         <div id="login-erro" class="hidden bg-red-50 border border-red-300 text-red-700 text-sm p-3 rounded-xl"></div>
@@ -244,6 +261,19 @@
       <!-- ABA 5: ATUALIZAÇÕES -->
       <section id="aba-atualizacoes" class="hidden space-y-3">
         <h2 class="text-lg font-extrabold text-gray-900">Feed de Atividades da Equipe</h2>
+        <div id="gestao-usuarios" class="card p-3 space-y-2">
+          <h3 class="font-bold text-gray-800">👥 Usuários cadastrados</h3>
+          <p class="text-xs text-gray-500">Só o administrador cadastra e desativa usuários. Cada pessoa entra com seu usuário e senha, e os registros mostram quem fez.</p>
+          <div id="lista-usuarios" class="space-y-2 text-sm"></div>
+          <form id="form-novo-usuario" class="space-y-2">
+            <input type="text" id="novo-usuario-nome" required placeholder="Nome do usuário (ex: João)" class="w-full p-2.5 border rounded-xl text-sm" />
+            <div class="grid grid-cols-2 gap-2">
+              <input type="password" id="novo-usuario-senha" required placeholder="Senha" class="w-full p-2.5 border rounded-xl text-sm" />
+              <select id="novo-usuario-perfil" class="w-full p-2.5 border rounded-xl text-sm"><option>Colaborador</option><option>Administrador</option></select>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-green-700 text-white font-bold text-sm">+ Cadastrar usuário</button>
+          </form>
+        </div>
         <div id="lista-atividades" class="space-y-2"></div>
       </section>
 
@@ -844,6 +874,7 @@
       gadoGrupos: [],
       gadoEventos: [],
       atividades: [],
+      usuarios: [],
       signedUrls: {}
     };
 
@@ -860,6 +891,113 @@
 
     function getAutor() {
       return localStorage.getItem('nexloc_usuario') || 'Equipe';
+    }
+    function getPerfil() {
+      return localStorage.getItem('nexloc_perfil') || 'Colaborador';
+    }
+
+    // =========================================================================
+    // USUÁRIOS CADASTRADOS (registro compartilhado em atividades, senha com hash)
+    // =========================================================================
+    async function hashSenha(senha) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nexloc-tc:' + senha));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function carregarUsuarios() {
+      try {
+        const { data } = await db.from('atividades').select('*').eq('area', 'usuarios').order('created_at', { ascending: true });
+        const mapa = {};
+        (data || []).forEach(a => {
+          try { const u = JSON.parse(a.mensagem); if (u.nome) mapa[u.nome.toLowerCase()] = u; } catch (_) {}
+        });
+        state.usuarios = Object.values(mapa);
+      } catch (_) { state.usuarios = []; }
+      return state.usuarios;
+    }
+    async function salvarUsuarioRegistro(u) {
+      const { error } = await db.from('atividades').insert({ autor: getAutor(), area: 'usuarios', mensagem: JSON.stringify(u) });
+      if (error) throw new Error(error.message);
+    }
+    function alternarLogin(modo) {
+      document.getElementById('form-login-usuario').classList.toggle('hidden', modo !== 'usuario');
+      document.getElementById('form-login').classList.toggle('hidden', modo !== 'equipe');
+      document.getElementById('btn-modo-usuario').className = 'py-2.5 rounded-xl font-bold text-sm ' + (modo === 'usuario' ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-800');
+      document.getElementById('btn-modo-equipe').className = 'py-2.5 rounded-xl font-bold text-sm ' + (modo === 'equipe' ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-800');
+      if (modo === 'usuario') preencherSelectUsuarios();
+    }
+    async function preencherSelectUsuarios() {
+      const sel = document.getElementById('login-usuario');
+      const token = localStorage.getItem('nexloc_equipe_token');
+      if (!token) {
+        sel.innerHTML = '<option value="">Primeiro acesso neste aparelho: entre com a senha da equipe</option>';
+        return;
+      }
+      initSupabaseClient();
+      await carregarUsuarios();
+      const ativos = state.usuarios.filter(u => u.ativo !== false);
+      sel.innerHTML = ativos.length ? ativos.map(u => `<option value="${u.nome}">${u.nome} (${u.perfil || 'Colaborador'})</option>`).join('') : '<option value="">Nenhum usuário — entre com a senha da equipe e cadastre</option>';
+    }
+    document.getElementById('form-login-usuario').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('login-usuario').value;
+      const senha = document.getElementById('login-senha-usuario').value;
+      const erroEl = document.getElementById('login-erro-usuario');
+      const btn = document.getElementById('btn-entrar-usuario');
+      erroEl.classList.add('hidden');
+      if (!nome) { erroEl.textContent = 'Nenhum usuário cadastrado. Entre com a senha da equipe e cadastre usuários na aba Equipe.'; erroEl.classList.remove('hidden'); return; }
+      btn.disabled = true; btn.textContent = 'Verificando...';
+      try {
+        if (!window.supabase) throw new Error('Biblioteca do banco não carregou. Verifique a internet.');
+        const token = localStorage.getItem('nexloc_equipe_token');
+        if (!token) throw new Error('Primeiro acesso neste aparelho: entre com a senha da equipe.');
+        initSupabaseClient();
+        await carregarUsuarios();
+        const u = state.usuarios.find(x => x.nome === nome && x.ativo !== false);
+        if (!u) throw new Error('Usuário não encontrado ou desativado.');
+        const hash = await hashSenha(senha);
+        if (hash !== u.senhaHash) throw new Error('Senha do usuário incorreta.');
+        localStorage.setItem('nexloc_usuario', u.nome);
+        localStorage.setItem('nexloc_perfil', u.perfil || 'Colaborador');
+        iniciarApp();
+      } catch (err) {
+        erroEl.textContent = 'Erro no acesso: ' + err.message;
+        erroEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Entrar';
+      }
+    });
+    document.getElementById('form-novo-usuario').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (getPerfil() !== 'Administrador') return alert('Só o administrador cadastra usuários.');
+      const nome = document.getElementById('novo-usuario-nome').value.trim();
+      const senha = document.getElementById('novo-usuario-senha').value;
+      const perfil = document.getElementById('novo-usuario-perfil').value;
+      if (state.usuarios.some(u => u.nome.toLowerCase() === nome.toLowerCase() && u.ativo !== false)) return alert('Já existe um usuário com esse nome.');
+      try {
+        await salvarUsuarioRegistro({ nome, senhaHash: await hashSenha(senha), perfil, ativo: true });
+        await registrarAtividade('Equipe', `Cadastrou usuário ${nome} (${perfil})`);
+        await carregarUsuarios();
+        renderizarUsuarios();
+        document.getElementById('form-novo-usuario').reset();
+        alert('✅ Usuário ' + nome + ' cadastrado!');
+      } catch (err) { alert('Erro ao cadastrar usuário: ' + err.message); }
+    });
+    function renderizarUsuarios() {
+      const el = document.getElementById('lista-usuarios');
+      if (!el) return;
+      const ehAdmin = getPerfil() === 'Administrador';
+      document.getElementById('gestao-usuarios').style.display = ehAdmin ? '' : 'none';
+      if (!ehAdmin) return;
+      el.innerHTML = state.usuarios.filter(u => u.ativo !== false).map(u => `<div class="flex justify-between items-center bg-gray-50 p-2 rounded-xl"><span class="font-bold">${u.nome} <span class="text-xs text-gray-500">(${u.perfil || 'Colaborador'})</span></span><button onclick="desativarUsuario('${u.nome}')" class="text-xs bg-red-100 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">Desativar</button></div>`).join('') || '<p class="text-gray-400 text-sm">Nenhum usuário cadastrado ainda.</p>';
+    }
+    async function desativarUsuario(nome) {
+      if (!confirm('Desativar o usuário ' + nome + '? Ele não vai mais conseguir entrar.')) return;
+      const u = state.usuarios.find(x => x.nome === nome);
+      if (!u) return;
+      await salvarUsuarioRegistro({ ...u, ativo: false });
+      await carregarUsuarios();
+      renderizarUsuarios();
+      alert('Usuário ' + nome + ' desativado.');
     }
 
     function formatarMoeda(v) {
@@ -878,6 +1016,7 @@
       if (token && Date.now() < expira) {
         iniciarApp();
       }
+      preencherSelectUsuarios();
       const statusEl = document.getElementById('login-status');
       if (statusEl) statusEl.textContent = window.supabase ? 'Banco conectado. Versão do app: ' + new Date(document.lastModified).toLocaleDateString('pt-BR') : 'Aviso: biblioteca do banco ainda não carregou — aguarde a internet.';
     });
@@ -916,6 +1055,7 @@
 
         localStorage.setItem('nexloc_equipe_token', tokenFinal);
         localStorage.setItem('nexloc_usuario', nome);
+        localStorage.setItem('nexloc_perfil', 'Administrador');
         localStorage.setItem('nexloc_token_expira', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
 
         iniciarApp();
@@ -931,6 +1071,7 @@
     function sair() {
       localStorage.removeItem('nexloc_equipe_token');
       localStorage.removeItem('nexloc_token_expira');
+      localStorage.removeItem('nexloc_perfil');
       location.reload();
     }
 
@@ -938,8 +1079,9 @@
       initSupabaseClient();
       document.getElementById('tela-login').classList.add('hidden');
       document.getElementById('app-principal').classList.remove('hidden');
-      document.getElementById('header-usuario').textContent = getAutor();
+      document.getElementById('header-usuario').textContent = getAutor() + (getPerfil() === 'Administrador' ? ' (Admin)' : '');
 
+      carregarUsuarios().then(renderizarUsuarios);
       carregarTudo();
       assinarRealtime();
       setInterval(() => carregarTudo(false), 20000); // Sondagem de reforço a cada 20s
@@ -2381,7 +2523,7 @@
     // ATUALIZAÇÕES
     // =========================================================================
     function renderizarAtividades() {
-      document.getElementById('lista-atividades').innerHTML = state.atividades.map(a => `
+      document.getElementById('lista-atividades').innerHTML = state.atividades.filter(a => a.area !== 'usuarios').map(a => `
         <div class="card p-3 text-sm flex justify-between items-start">
           <div>
             <span class="font-bold text-green-800">${a.autor || 'Equipe'}</span>
