@@ -220,6 +220,7 @@
 
       <!-- ABA 4: FAZENDA TC -->
       <section id="aba-fazenda" class="hidden space-y-4">
+        <div id="resumo-fazenda" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
         <div class="flex flex-wrap gap-2">
           <button onclick="mudarSubFazenda('lancamentos')" id="sub-btn-lancamentos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white">Despesas & Serviços</button>
           <button onclick="mudarSubFazenda('implementos')" id="sub-btn-implementos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Implementos (Fotos)</button>
@@ -232,6 +233,17 @@
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-gray-800">Lançamentos Fazenda TC</h3>
             <button onclick="abrirModalFazenda()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Lançamento</button>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <button onclick="abrirModalFazenda('Sal / Ração')" class="px-3 py-2 rounded-xl bg-green-100 text-green-800">+ Sal / Ração</button>
+            <button onclick="abrirModalFazenda('Vacina / Remédio')" class="px-3 py-2 rounded-xl bg-blue-100 text-blue-800">+ Vacina / Remédio</button>
+            <button onclick="abrirModalFazenda('Combustível / Hora Máquina')" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-800">+ Combustível / Hora Máquina</button>
+            <button onclick="abrirModalFazenda('Cerca / Manutenção')" class="px-3 py-2 rounded-xl bg-purple-100 text-purple-800">+ Cerca / Manutenção</button>
+          </div>
+          <div class="flex items-center justify-between bg-white border rounded-xl px-3 py-2">
+            <button onclick="mudarMesFazenda(-1)" class="font-extrabold text-lg px-2">‹</button>
+            <span id="fazenda-mes-label" class="font-bold text-sm">Dezembro 2026</span>
+            <button onclick="mudarMesFazenda(1)" class="font-extrabold text-lg px-2">›</button>
           </div>
           <div id="lista-fazenda-lanc" class="space-y-2"></div>
         </div>
@@ -352,6 +364,41 @@
     </nav>
   </div>
 
+  <!-- MODAL MANUTENÇÃO DO PASTO -->
+  <div id="modal-lote-manut" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">🌱 Manutenção do Pasto</h3>
+        <button onclick="fecharModal('modal-lote-manut')" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+      <form id="form-lote-manut" class="space-y-3">
+        <input type="hidden" id="lote-manut-id" />
+        <select id="lote-manut-tipo" class="w-full p-2.5 border rounded-xl text-sm"><option>Roçagem</option><option>Pulverização</option><option>Adubação</option><option>Reforma de cerca</option><option>Outro</option></select>
+        <input type="date" id="lote-manut-data" required class="w-full p-2.5 border rounded-xl text-sm" />
+        <textarea id="lote-manut-obs" rows="2" placeholder="Observação (ex: 2 ha roçados, cerca do canto reformada)" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+        <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">💾 Salvar manutenção</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL REGISTRAR USO DE IMPLEMENTO -->
+  <div id="modal-uso-implemento" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">📋 Registrar Uso do Implemento</h3>
+        <button onclick="fecharModal('modal-uso-implemento')" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+      <form id="form-uso-implemento" class="space-y-3">
+        <input type="hidden" id="uso-imp-id" />
+        <input type="date" id="uso-imp-data" required class="w-full p-2.5 border rounded-xl text-sm" />
+        <input type="number" id="uso-imp-horas" step="0.1" min="0" required placeholder="Horas de uso (ex: 3.5)" class="w-full p-2.5 border rounded-xl text-sm" />
+        <input type="text" id="uso-imp-trabalho" placeholder="Trabalho feito (ex: roçagem do Pasto 01)" class="w-full p-2.5 border rounded-xl text-sm" />
+        <select id="uso-imp-maquina" class="w-full p-2.5 border rounded-xl text-sm"></select>
+        <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">💾 Salvar uso</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL LANÇAR HORAS -->
   <div id="modal-horas" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
@@ -368,6 +415,7 @@
           <div><label class="text-xs font-bold text-gray-600">Horímetro inicial</label><input type="number" id="horas-hi" step="0.1" min="0" required class="w-full p-2.5 border rounded-xl text-sm" /></div>
           <div><label class="text-xs font-bold text-gray-600">Horímetro final</label><input type="number" id="horas-hf" step="0.1" min="0" required class="w-full p-2.5 border rounded-xl text-sm" /></div>
         </div>
+        <label class="flex items-center gap-2 bg-green-50 border border-green-200 rounded-xl p-2.5 text-sm font-bold text-green-900"><input type="checkbox" id="horas-uso-interno" class="w-4 h-4 accent-green-700" /> Uso Interno — Fazenda TC (não entra no faturamento NexLoc)</label>
         <p id="horas-total-prev" class="text-sm font-bold text-green-800"></p>
         <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">💾 Salvar horas</button>
       </form>
@@ -558,6 +606,10 @@
         <div>
           <label class="block text-xs font-bold text-gray-600">Próxima revisão — Opcional</label>
           <input type="date" id="imp-rev-proxima" class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Estado de uso</label>
+          <select id="imp-estado" class="w-full p-2.5 border rounded-xl text-sm"><option>Pronto para uso</option><option>Em manutenção</option><option>Emprestado / Em obra NexLoc</option></select>
         </div>
         <div>
           <label class="block text-xs font-bold text-gray-600">Serviço para fazer — Opcional</label>
@@ -1017,6 +1069,8 @@
       usuarios: [],
       contratos: [],
       trabalhosHora: [],
+      loteManutencoes: [],
+      implementoUsos: [],
       guinchos: [],
       agenda: [],
       signedUrls: {}
@@ -1264,7 +1318,7 @@
     async function carregarTudo(mostrarFeedback = false) {
       initSupabaseClient();
       const [
-        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resCheck, resContratos, resHoras, resGuinchos, resAgenda
+        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resCheck, resContratos, resHoras, resGuinchos, resAgenda, resLoteManut, resImpUsos
       ] = await Promise.all([
         db.from('maquinas').select('*').order('codigo'),
         db.from('sistemas_manutencao').select('*'),
@@ -1280,6 +1334,8 @@
         db.from('trabalhos_hora').select('*').order('data', { ascending: false }).limit(100),
         db.from('transportes_guincho').select('*').order('data_hora', { ascending: false }).limit(100),
         db.from('agenda_tecnica').select('*').order('data_hora', { ascending: false }).limit(100),
+        db.from('lote_manutencoes').select('*').order('data', { ascending: false }).limit(200),
+        db.from('implemento_usos').select('*').order('data', { ascending: false }).limit(200),
         db.from('checklists').select('*').order('data', { ascending: false }).limit(100)
       ]);
 
@@ -1298,6 +1354,8 @@
       state.trabalhosHora = resHoras.data || [];
       state.guinchos = resGuinchos.data || [];
       state.agenda = resAgenda.data || [];
+      state.loteManutencoes = resLoteManut.data || [];
+      state.implementoUsos = resImpUsos.data || [];
       // Filtro por perfil: Operador só vê as máquinas vinculadas a ele, sem financeiro nem Fazenda
       if (getPerfil() === 'Operador') {
         const eu = state.usuarios.find(u => u.nome === getAutor());
@@ -1420,7 +1478,8 @@
       const mesAtual = hoje.getMonth(), anoAtual = hoje.getFullYear();
       const noMes = (d) => { const x = new Date(String(d).slice(0, 10) + 'T00:00:00'); return x.getMonth() === mesAtual && x.getFullYear() === anoAtual; };
       const custosNexLocMes = state.custos.filter(c => c.data && noMes(c.data)).reduce((a, c) => a + Number(c.valor || 0), 0);
-      const custosFazMes = state.fazenda.filter(f => f.data && noMes(f.data)).reduce((a, f) => a + Number(f.valor || 0), 0);
+      const horasIntMes = state.trabalhosHora.filter(t => t.uso_interno && t.data && noMes(t.data)).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+      const custosFazMes = state.fazenda.filter(f => f.data && noMes(f.data)).reduce((a, f) => a + Number(f.valor || 0), 0) + horasIntMes;
       const saldo = r.total - custosNexLocMes - custosFazMes;
       const aReceber = state.contratos.filter(c => c.status === 'Ativo').reduce((a, c) => a + Number(c.valor_mensal || 0), 0);
 
@@ -1475,7 +1534,7 @@
     function calcularReceitaMes() {
       const m = mesAtualStr();
       const mensal = state.contratos.filter(c => c.status === 'Ativo').reduce((a, c) => a + Number(c.valor_mensal || 0), 0);
-      const horas = state.trabalhosHora.filter(t => String(t.data || '').slice(0, 7) === m).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+      const horas = state.trabalhosHora.filter(t => !t.uso_interno && String(t.data || '').slice(0, 7) === m).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
       const guincho = state.guinchos.filter(g => String(g.data_hora || '').slice(0, 7) === m).reduce((a, g) => a + Number(g.valor || 0), 0);
       return { mensal, horas, guincho, total: mensal + horas + guincho };
     }
@@ -1563,8 +1622,8 @@
       const elH = document.getElementById('lista-horas');
       if (elH) {
         const m = mesAtualStr();
-        const totMes = state.trabalhosHora.filter(t => String(t.data || '').slice(0, 7) === m).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
-        elH.innerHTML = `<p class="font-bold text-green-800 mb-2">A faturar no mês: ${formatarMoeda(totMes)}</p>` + (state.trabalhosHora.length ? state.trabalhosHora.slice(0, 15).map(t => `<div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl"><div><span class="font-bold">${t.cliente}</span><br><span class="text-gray-500">${nomeMaquina(t.maquina_id)} • ${String(t.data).slice(0, 10).split('-').reverse().join('/')} • ${Number(t.horimetro_inicial || 0).toFixed(1)}h → ${Number(t.horimetro_final || 0).toFixed(1)}h</span></div><div class="text-right font-bold">${(Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)).toFixed(1)}h<br><span class="text-xs">${formatarMoeda((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0))}</span></div></div>`).join('') : '<p class="text-gray-400">Nenhum trabalho por hora lançado.</p>');
+        const totMes = state.trabalhosHora.filter(t => !t.uso_interno && String(t.data || '').slice(0, 7) === m).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+        elH.innerHTML = `<p class="font-bold text-green-800 mb-2">A faturar no mês: ${formatarMoeda(totMes)}</p>` + (state.trabalhosHora.length ? state.trabalhosHora.slice(0, 15).map(t => `<div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl"><div><span class="font-bold">${t.cliente}</span>${t.uso_interno ? ' <span class="text-[10px] bg-green-100 text-green-800 font-bold px-1.5 py-0.5 rounded">Uso interno Fazenda TC</span>' : ''}<br><span class="text-gray-500">${nomeMaquina(t.maquina_id)} • ${String(t.data).slice(0, 10).split('-').reverse().join('/')} • ${Number(t.horimetro_inicial || 0).toFixed(1)}h → ${Number(t.horimetro_final || 0).toFixed(1)}h</span></div><div class="text-right font-bold">${(Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)).toFixed(1)}h<br><span class="text-xs">${formatarMoeda((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0))}</span></div></div>`).join('') : '<p class="text-gray-400">Nenhum trabalho por hora lançado.</p>');
       }
       const elG = document.getElementById('lista-guinchos');
       if (elG) elG.innerHTML = state.guinchos.length ? state.guinchos.map(g => `<div class="bg-gray-50 p-2.5 rounded-xl"><div class="flex justify-between items-start gap-2"><div><span class="font-bold">${g.origem} → ${g.destino}</span><br><span class="text-gray-500">${nomeMaquina(g.maquina_id)}${g.motorista ? ' • ' + g.motorista : ''}${g.data_hora ? ' • ' + new Date(g.data_hora).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span></div><div class="text-right font-bold">${formatarMoeda(g.valor)}<br><span class="text-xs">${g.status}</span></div></div>${g.telefone ? `<a href="${waLink(g.telefone, 'NexLoc Transportes — Ordem de Serviço\nData/Hora: ' + (g.data_hora ? new Date(g.data_hora).toLocaleString('pt-BR') : '') + '\nEquipamento: ' + nomeMaquina(g.maquina_id) + '\nRetirada: ' + g.origem + '\nEntrega: ' + g.destino + '\nContato no local: ' + getAutor())}" target="_blank" class="block text-center mt-2 py-2 rounded-xl bg-green-600 text-white font-bold text-xs">💬 WhatsApp do motorista</a>` : ''}</div>`).join('') : '<p class="text-gray-400">Nenhum transporte com guincho.</p>';
@@ -1620,6 +1679,7 @@
         data: document.getElementById('horas-data').value,
         horimetro_inicial: hi, horimetro_final: hf,
         valor_hora: Number(document.getElementById('horas-valor-hora').value || 0),
+        uso_interno: document.getElementById('horas-uso-interno').checked,
         autor: getAutor()
       });
       if (error) return alert('Erro ao salvar horas: ' + error.message);
@@ -2170,9 +2230,47 @@
     // =========================================================================
     // FAZENDA TC & IMPLEMENTOS (COM FOTOS)
     // =========================================================================
+    window._fazendaMes = window._fazendaMes || mesAtualStr();
+    function mudarMesFazenda(delta) {
+      const [a, m] = window._fazendaMes.split('-').map(Number);
+      const d = new Date(a, m - 1 + delta, 1);
+      window._fazendaMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      renderizarFazenda();
+    }
+    function renderizarResumoFazenda() {
+      const el = document.getElementById('resumo-fazenda');
+      if (!el) return;
+      const total = state.gadoGrupos.reduce((a, g) => a + Number(g.quantidade || 0), 0);
+      const cat = { Bezerros: 0, 'Garrotes/Novilhas': 0, Vacas: 0, Touros: 0 };
+      state.gadoEventos.filter(e => e.tipo === 'animal').forEach(a => {
+        const linhas = (a.observacao || '').split('\n');
+        const pega = (r) => { const l = linhas.find(x => x.startsWith(r)); return l ? l.slice(r.length).trim() : ''; };
+        const c = pega('Categoria:');
+        if (/bezerro/i.test(c)) cat.Bezerros++;
+        else if (/garrote|novilho/i.test(c)) cat['Garrotes/Novilhas']++;
+        else if (/matriz/i.test(c)) cat.Vacas++;
+        else if (/touro|boi/i.test(c)) cat.Touros++;
+      });
+      const ocupados = state.lotes.filter(l => state.gadoGrupos.some(g => String(g.lote_id) === String(l.id)));
+      const descanso = state.lotes.filter(l => !state.gadoGrupos.some(g => String(g.lote_id) === String(l.id)));
+      const m = window._fazendaMes;
+      const custoMes = state.fazenda.filter(f => String(f.data || '').slice(0, 7) === m).reduce((a, f) => a + Number(f.valor || 0), 0);
+      const horasInt = state.trabalhosHora.filter(t => t.uso_interno && String(t.data || '').slice(0, 7) === m).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+      const prox = state.agenda.filter(a => a.data_hora && new Date(a.data_hora) >= new Date() && a.status !== 'Concluído').sort((a, b) => new Date(a.data_hora) - new Date(b.data_hora))[0];
+      const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+      const labelMes = document.getElementById('fazenda-mes-label');
+      if (labelMes) { const [aa, mm] = m.split('-'); labelMes.textContent = `${meses[Number(mm) - 1]} ${aa}`; }
+      el.innerHTML = `
+        <div class="card p-3 border-l-4 border-green-600"><p class="text-xs text-gray-500 font-semibold">🐂 Rebanho Total (Marca TC)</p><p class="text-lg font-extrabold">${total} cabeças</p><p class="text-[11px] text-gray-500">Bezerros ${cat.Bezerros} • Garr./Nov. ${cat['Garrotes/Novilhas']} • Vacas ${cat.Vacas} • Touros ${cat.Touros}</p></div>
+        <div class="card p-3 border-l-4 border-amber-500"><p class="text-xs text-gray-500 font-semibold">🌱 Pastos / Lotes Ativos</p><p class="text-lg font-extrabold">${ocupados.length} ocupados • ${descanso.length} em descanso</p><p class="text-[11px] text-gray-500">${ocupados.map(l => l.nome).join(', ') || 'Nenhum ocupado'}${descanso.length ? ' • Descanso: ' + descanso.map(l => l.nome).join(', ') : ''}</p></div>
+        <div class="card p-3 border-l-4 border-blue-600"><p class="text-xs text-gray-500 font-semibold">💰 Custo da Fazenda (Mês)</p><p class="text-lg font-extrabold">${formatarMoeda(custoMes + horasInt)}</p><p class="text-[11px] text-gray-500">Lançamentos ${formatarMoeda(custoMes)} • Horas máquina ${formatarMoeda(horasInt)}</p></div>
+        <div class="card p-3 border-l-4 border-purple-600"><p class="text-xs text-gray-500 font-semibold">💉 Próximo Manejo / Vacinação</p><p class="text-sm font-extrabold">${prox ? prox.servico : 'Nenhum agendado'}</p><p class="text-[11px] text-gray-500">${prox ? new Date(prox.data_hora).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (prox.local ? ' • ' + prox.local : '') : 'Agende na aba Serviços'}</p></div>`;
+    }
     async function renderizarFazenda() {
-      // Lançamentos
-      document.getElementById('lista-fazenda-lanc').innerHTML = state.fazenda.map(f => `
+      renderizarResumoFazenda();
+      // Lançamentos (filtro por mês)
+      const lancMes = state.fazenda.filter(f => String(f.data || '').slice(0, 7) === window._fazendaMes);
+      document.getElementById('lista-fazenda-lanc').innerHTML = lancMes.map(f => `
         <div class="card p-3 flex justify-between items-center text-sm">
           <div>
             ${detalhesHtml(f.descricao)}
@@ -2180,7 +2278,7 @@
           </div>
           <div class="font-extrabold">${formatarMoeda(f.valor)}</div>
         </div>
-      `).join('') || '<p class="text-gray-400 text-sm">Nenhum lançamento na Fazenda TC.</p>';
+      `).join('') || '<p class="text-gray-400 text-sm">Nenhum lançamento neste mês.</p>';
 
       // Implementos com fotos privadas
       const impCards = await Promise.all(state.implementos.map(async (imp) => {
@@ -2213,23 +2311,33 @@
             ${urlNota ? `<a href="${urlNota}" target="_blank" class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-lg">Ver Nota</a>` : ''}
           </div>
           <div class="text-xs font-bold px-2.5 py-1.5 rounded-lg ${corRev}">${statusRev}</div>
+          ${(() => { const est = pegaImp('Estado:') || 'Pronto para uso'; const corEst = est === 'Pronto para uso' ? 'bg-green-100 text-green-800' : est === 'Em manutenção' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'; return `<div class="text-xs font-bold px-2.5 py-1.5 rounded-lg ${corEst}">Estado: ${est}</div>`; })()}
+          ${(() => { const u = (state.implementoUsos || []).filter(x => String(x.implemento_id) === String(imp.id)).sort((a, b) => new Date(b.data) - new Date(a.data))[0]; return u ? `<p class="text-xs text-gray-600">🕐 Último uso: ${String(u.data).slice(0, 10).split('-').reverse().join('/')} — ${u.horas}h • ${u.trabalho || ''}${u.maquina_id ? ' • ' + nomeMaquina(u.maquina_id) : ''}</p>` : ''; })()}
           ${ultRev ? `<p class="text-xs text-gray-600">Última revisão: ${ultRev}</p>` : ''}
           ${proxRev ? `<p class="text-xs text-gray-600">Próxima revisão: ${proxRev}</p>` : ''}
           ${servicoFazer ? `<p class="text-xs text-gray-800 bg-amber-50 border border-amber-200 p-2 rounded-lg"><b>🔧 Serviço para fazer:</b> ${servicoFazer}</p>` : ''}
           <p class="text-xs text-gray-500 whitespace-pre-line">${obsImp}</p>
           ${checklistHtml('imp', imp.id, ['Engraxar', 'Verificar facas / lâminas', 'Apertar parafusos e pinos', 'Verificar pneus / rodas', 'Limpar após o uso'])}
+          <button onclick="abrirModalUsoImplemento('${imp.id}')" class="w-full py-2 rounded-xl bg-green-100 text-green-800 font-bold text-xs">📋 Registrar Uso</button>
           <button onclick="abrirModalImplemento('${imp.id}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold text-xs">✏️ Editar / Foto</button>
         </div>`;
       }));
       document.getElementById('lista-implementos').innerHTML = impCards.join('') || '<p class="text-gray-400 text-sm">Nenhum implemento.</p>';
 
-      // Lotes
-      document.getElementById('lista-lotes').innerHTML = state.lotes.map(l => `
-        <div class="card p-3 text-sm">
-          <p class="font-bold">${l.nome}</p>
-          <p class="text-xs text-gray-500">${l.hectares ? l.hectares + ' ha' : ''}${l.capim ? ' • Capim ' + l.capim : ''}</p>
-        </div>
-      `).join('') || '<p class="text-gray-400 text-sm">Nenhum lote cadastrado.</p>';
+      // Lotes — status, gado dentro, entrada e manutenção do pasto
+      document.getElementById('lista-lotes').innerHTML = state.lotes.map(l => {
+        const gruposAqui = state.gadoGrupos.filter(g => String(g.lote_id) === String(l.id));
+        const cabecas = gruposAqui.reduce((a, g) => a + Number(g.quantidade || 0), 0);
+        const ultMov = state.gadoEventos.filter(e => e.tipo === 'movimentacao' && gruposAqui.some(g => g.id === e.grupo_id)).sort((a, b) => new Date(b.data) - new Date(a.data))[0];
+        const dias = ultMov ? Math.floor((new Date() - new Date(String(ultMov.data).slice(0, 10) + 'T00:00:00')) / 86400000) : null;
+        const manuts = (state.loteManutencoes || []).filter(x => String(x.lote_id) === String(l.id)).slice(0, 3);
+        return `<div class="card p-3 text-sm space-y-1.5">
+          <div class="flex justify-between items-start"><div><p class="font-bold">${l.nome}</p><p class="text-xs text-gray-500">${l.hectares ? l.hectares + ' ha' : ''}${l.capim ? ' • Capim ' + l.capim : ''}</p></div><span class="text-xs font-bold px-2 py-1 rounded-full ${gruposAqui.length ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}">${gruposAqui.length ? 'Ocupado' : 'Em descanso'}</span></div>
+          ${gruposAqui.length ? `<p class="text-xs">🐂 ${gruposAqui.map(g => g.nome + ' (' + (g.quantidade || 0) + ')').join(', ')} — ${cabecas} cabeça(s)${dias != null ? ` • há ${dias} dia(s) neste pasto` : ''}</p>` : '<p class="text-xs text-gray-400">Sem gado no momento.</p>'}
+          ${manuts.length ? `<p class="text-xs text-gray-600 border-t pt-1.5">🛠️ Últimas manutenções: ${manuts.map(x => x.tipo + ' em ' + String(x.data).slice(0, 10).split('-').reverse().join('/')).join(' • ')}</p>` : '<p class="text-xs text-gray-400 border-t pt-1.5">Sem manutenção registrada.</p>'}
+          <button onclick="abrirModalLoteManut('${l.id}')" class="w-full py-2 rounded-xl bg-green-100 text-green-800 font-bold text-xs">+ Registrar manutenção do pasto</button>
+        </div>`;
+      }).join('') || '<p class="text-gray-400 text-sm">Nenhum lote cadastrado.</p>';
 
       // Gado — compacto: nome, categoria, raça, pasto, marca TC, status e saldo
       const detalheGrupo = (g) => {
@@ -2746,6 +2854,46 @@
       await carregarTudo();
       alert('✅ Evento registrado!');
     });
+    function abrirModalLoteManut(loteId) {
+      document.getElementById('lote-manut-id').value = loteId;
+      document.getElementById('lote-manut-data').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('modal-lote-manut').classList.remove('hidden');
+    }
+    document.getElementById('form-lote-manut').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await db.from('lote_manutencoes').insert({
+        lote_id: document.getElementById('lote-manut-id').value,
+        tipo: document.getElementById('lote-manut-tipo').value,
+        data: document.getElementById('lote-manut-data').value,
+        observacao: document.getElementById('lote-manut-obs').value.trim(),
+        autor: getAutor()
+      });
+      if (error) return alert('Erro ao salvar: ' + error.message);
+      fecharModal('modal-lote-manut');
+      e.target.reset();
+      await carregarTudo();
+    });
+    function abrirModalUsoImplemento(impId) {
+      document.getElementById('uso-imp-id').value = impId;
+      document.getElementById('uso-imp-data').value = new Date().toISOString().slice(0, 10);
+      preencherSelectMaquinas(['uso-imp-maquina']);
+      document.getElementById('modal-uso-implemento').classList.remove('hidden');
+    }
+    document.getElementById('form-uso-implemento').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await db.from('implemento_usos').insert({
+        implemento_id: document.getElementById('uso-imp-id').value,
+        data: document.getElementById('uso-imp-data').value,
+        horas: Number(document.getElementById('uso-imp-horas').value || 0),
+        trabalho: document.getElementById('uso-imp-trabalho').value.trim(),
+        maquina_id: document.getElementById('uso-imp-maquina').value || null,
+        autor: getAutor()
+      });
+      if (error) return alert('Erro ao salvar: ' + error.message);
+      fecharModal('modal-uso-implemento');
+      e.target.reset();
+      await carregarTudo();
+    });
     function abrirModalLote() {
       document.getElementById('modal-lote').classList.remove('hidden');
     }
@@ -2779,6 +2927,7 @@
         document.getElementById('imp-rev-ultima').value = pega('Última revisão:') || '';
         document.getElementById('imp-rev-proxima').value = pega('Próxima revisão:') || '';
         document.getElementById('imp-servico').value = pega('Serviço para fazer:') || '';
+        document.getElementById('imp-estado').value = pega('Estado:') || 'Pronto para uso';
         document.getElementById('imp-notas-servico').value = pega('Notas de serviço:') || '';
       }
       document.getElementById('modal-implemento').classList.remove('hidden');
@@ -2799,6 +2948,7 @@
       const revProxima = document.getElementById('imp-rev-proxima').value;
       const notasServico = document.getElementById('imp-notas-servico').value.trim();
       const servicoFazer = document.getElementById('imp-servico').value.trim();
+      const estadoUso = document.getElementById('imp-estado').value;
       // A tabela implementos só tem a coluna 'observacoes' (não 'descricao'):
       // gastos, revisão e notas de serviço vão nela, como linhas opcionais.
       const partesObs = [descricao];
@@ -2806,6 +2956,7 @@
       if (revUltima) partesObs.push('Última revisão: ' + revUltima);
       if (revProxima) partesObs.push('Próxima revisão: ' + revProxima);
       if (servicoFazer) partesObs.push('Serviço para fazer: ' + servicoFazer);
+      partesObs.push('Estado: ' + estadoUso);
       if (notasServico) partesObs.push('Notas de serviço: ' + notasServico);
       const observacoes = partesObs.filter(Boolean).join('\n');
       const fileEquip = document.getElementById('imp-foto-equip').files?.[0];
@@ -2869,7 +3020,8 @@
       }
     });
 
-    function abrirModalFazenda() {
+    function abrirModalFazenda(descricao) {
+      if (descricao) document.getElementById('faz-desc').value = descricao;
       document.getElementById('modal-fazenda').classList.remove('hidden');
     }
 
