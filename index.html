@@ -1754,7 +1754,18 @@
             const nascA = pegaA('Nasc.:');
             const refDate = nascA ? new Date(nascA + 'T00:00:00') : dbDate;
             const mesesIdade = refDate && !isNaN(refDate) ? Math.floor((new Date() - refDate) / (1000 * 60 * 60 * 24 * 30)) : null;
-            let faixa = mesesIdade != null ? (mesesIdade <= 12 ? '0-12' : mesesIdade <= 24 ? '13-24' : mesesIdade <= 36 ? '25-36' : '+36') : (/bezerro/i.test(cat) ? '0-12' : (/novilho|garrote/i.test(cat) ? '13-24' : (/boi/i.test(cat) ? '25-36' : '+36'));
+            let faixa;
+            if (mesesIdade != null) {
+              faixa = mesesIdade <= 12 ? '0-12' : mesesIdade <= 24 ? '13-24' : mesesIdade <= 36 ? '25-36' : '+36';
+            } else if (/bezerro/i.test(cat)) {
+              faixa = '0-12';
+            } else if (/novilho|garrote/i.test(cat)) {
+              faixa = '13-24';
+            } else if (/boi/i.test(cat)) {
+              faixa = '25-36';
+            } else {
+              faixa = '+36';
+            }
             const chave = faixa + (sexo.toLowerCase().startsWith('f') ? 'F' : 'M');
             if (totaisFaixa[chave] != null) totaisFaixa[chave] += 1;
           });
