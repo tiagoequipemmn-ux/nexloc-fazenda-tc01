@@ -329,6 +329,24 @@
           <label class="block text-xs font-bold text-gray-600">Descrição / Estado</label>
           <input type="text" id="imp-desc" placeholder="Observações gerais" class="w-full p-2.5 border rounded-xl text-sm" />
         </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Gasto (R$) — Opcional</label>
+            <input type="number" step="0.01" id="imp-gasto" placeholder="0.00" class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Última revisão — Opcional</label>
+            <input type="date" id="imp-rev-ultima" class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Próxima revisão — Opcional</label>
+          <input type="date" id="imp-rev-proxima" class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Notas de serviços — Opcional</label>
+          <textarea id="imp-notas-servico" rows="2" placeholder="Ex: troca de faca, solda, revisão feita..." class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+        </div>
         <div class="bg-amber-50 border border-amber-300 rounded-xl p-3">
           <label class="block text-xs font-bold text-amber-900 mb-1">📷 Foto do Implemento (Opcional)</label>
           <input type="file" id="imp-foto-equip" accept="image/*" class="block w-full text-xs" />
@@ -1038,7 +1056,7 @@
             <h4 class="font-extrabold text-gray-900">${imp.nome}</h4>
             ${urlNota ? `<a href="${urlNota}" target="_blank" class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-lg">Ver Nota</a>` : ''}
           </div>
-          <p class="text-xs text-gray-500">${imp.descricao || imp.observacoes || ''}</p>
+          <p class="text-xs text-gray-500 whitespace-pre-line">${imp.descricao || imp.observacoes || ''}</p>
           <button onclick="abrirModalImplemento('${imp.id}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold text-xs">✏️ Editar / Foto</button>
         </div>`;
       }));
@@ -1068,7 +1086,15 @@
       document.getElementById('imp-id').value = imp ? imp.id : '';
       if (imp) {
         document.getElementById('imp-nome').value = imp.nome || '';
-        document.getElementById('imp-desc').value = imp.descricao || imp.observacoes || '';
+        const obs = imp.observacoes || '';
+        const linhas = obs.split('\n');
+        document.getElementById('imp-desc').value = linhas.filter(l => !l.startsWith('Gasto:') && !l.startsWith('Última revisão:') && !l.startsWith('Próxima revisão:') && !l.startsWith('Notas de serviço:')).join('\n').trim();
+        const pega = (rotulo) => { const l = linhas.find(x => x.startsWith(rotulo)); return l ? l.slice(rotulo.length).trim() : ''; };
+        const gastoTxt = pega('Gasto:').replace('R$', '').trim();
+        document.getElementById('imp-gasto').value = gastoTxt || '';
+        document.getElementById('imp-rev-ultima').value = pega('Última revisão:') || '';
+        document.getElementById('imp-rev-proxima').value = pega('Próxima revisão:') || '';
+        document.getElementById('imp-notas-servico').value = pega('Notas de serviço:') || '';
       }
       document.getElementById('modal-implemento').classList.remove('hidden');
     }
@@ -1083,6 +1109,18 @@
 
       const nome = document.getElementById('imp-nome').value.trim();
       const descricao = document.getElementById('imp-desc').value.trim();
+      const gastoVal = document.getElementById('imp-gasto').value.trim();
+      const revUltima = document.getElementById('imp-rev-ultima').value;
+      const revProxima = document.getElementById('imp-rev-proxima').value;
+      const notasServico = document.getElementById('imp-notas-servico').value.trim();
+      // A tabela implementos só tem a coluna 'observacoes' (não 'descricao'):
+      // gastos, revisão e notas de serviço vão nela, como linhas opcionais.
+      const partesObs = [descricao];
+      if (gastoVal) partesObs.push('Gasto: R$ ' + Number(gastoVal).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+      if (revUltima) partesObs.push('Última revisão: ' + revUltima);
+      if (revProxima) partesObs.push('Próxima revisão: ' + revProxima);
+      if (notasServico) partesObs.push('Notas de serviço: ' + notasServico);
+      const observacoes = partesObs.filter(Boolean).join('\n');
       const fileEquip = document.getElementById('imp-foto-equip').files?.[0];
       const fileNota = document.getElementById('imp-foto-nota').files?.[0];
 
@@ -1093,7 +1131,7 @@
         if (impId) {
           const { data, error } = await db.from('implementos').update({
             nome,
-            descricao,
+            observacoes,
             autor: getAutor()
           }).eq('id', impId).select().single();
           if (error) throw new Error('Erro ao editar implemento: ' + error.message);
@@ -1101,7 +1139,7 @@
         } else {
           const { data, error } = await db.from('implementos').insert({
             nome,
-            descricao,
+            observacoes,
             autor: getAutor()
           }).select().single();
           if (error) throw new Error('Erro ao salvar implemento: ' + error.message);
