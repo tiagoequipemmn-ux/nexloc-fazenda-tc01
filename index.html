@@ -149,7 +149,8 @@
             🕐 Últimas movimentações <span class="text-green-700">›</span>
           </h2>
           <div id="lista-ultimas-mov" class="space-y-2 text-sm text-gray-600">Carregando...</div>
-          <button onclick="mudarAba('atualizacoes')" class="mt-3 w-full py-2 rounded-xl bg-green-700 text-white font-bold text-xs">Ver todas as movimentações da equipe →</button>
+          <button id="btn-equipe-painel" onclick="mudarAba('atualizacoes')" class="mt-3 w-full py-3 rounded-xl bg-[#FFC300] text-gray-900 font-extrabold text-sm shadow">👥 Equipe & Usuários</button>
+          <button onclick="mudarAba('atualizacoes')" class="mt-2 w-full py-2 rounded-xl bg-green-700 text-white font-bold text-xs">Ver todas as movimentações da equipe →</button>
         </div>
 
         <div class="card p-4">
@@ -1464,6 +1465,8 @@
       document.getElementById('nav-gado').style.display = ehOperador ? 'none' : '';
       const btnEstNexloc = document.getElementById('btn-estoque-nexloc');
       if (btnEstNexloc) btnEstNexloc.style.display = ehOperador ? 'none' : '';
+      const btnEquipe = document.getElementById('btn-equipe-painel');
+      if (btnEquipe) btnEquipe.style.display = ehOperador ? 'none' : '';
 
       carregarUsuarios().then(renderizarUsuarios);
       carregarTudo();
