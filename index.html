@@ -1301,6 +1301,14 @@
 
       carregarUsuarios().then(renderizarUsuarios);
       carregarTudo();
+      // Volta para a aba onde o usuário estava antes de atualizar/fechar
+      try {
+        const abaSalva = localStorage.getItem('nexloc_aba_ativa');
+        const permitidas = getPerfil() === 'Operador' ? ['painel', 'maquinas', 'servicos'] : ['painel', 'maquinas', 'servicos', 'financeiro', 'fazenda', 'atualizacoes'];
+        if (abaSalva && permitidas.includes(abaSalva) && abaSalva !== 'painel') mudarAba(abaSalva);
+        const subSalvo = localStorage.getItem('nexloc_sub_fazenda');
+        if (subSalvo && ['lancamentos', 'implementos', 'lotes', 'gado'].includes(subSalvo)) mudarSubFazenda(subSalvo);
+      } catch (e) {}
       assinarRealtime();
       setInterval(() => carregarTudo(false), 20000); // Sondagem de reforço a cada 20s
     }
@@ -3285,6 +3293,7 @@
     // NAVEGAÇÃO ENTRE ABAS E MODAIS
     // =========================================================================
     function mudarAba(aba) {
+      try { localStorage.setItem('nexloc_aba_ativa', aba); } catch (e) {}
       if (getPerfil() === 'Operador' && ['financeiro', 'fazenda', 'atualizacoes'].includes(aba)) {
         alert('Seu perfil de Operador só acessa Painel, Máquinas e Serviços.');
         return;
@@ -3302,6 +3311,7 @@
     }
 
     function mudarSubFazenda(sub) {
+      try { localStorage.setItem('nexloc_sub_fazenda', sub); } catch (e) {}
       ['lancamentos', 'implementos', 'lotes', 'gado'].forEach(s => {
         document.getElementById(`sub-fazenda-${s}`).classList.add('hidden');
         document.getElementById(`sub-btn-${s}`).className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white border';
