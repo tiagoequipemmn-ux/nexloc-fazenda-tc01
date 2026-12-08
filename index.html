@@ -3388,6 +3388,7 @@
         if (nav) { nav.classList.remove('tab-active'); nav.classList.add('text-gray-600'); }
       });
       document.getElementById(`aba-${aba}`).classList.remove('hidden');
+      window.scrollTo(0, 0);
       const navAtivo = document.getElementById(`nav-${aba}`);
       if (navAtivo) { navAtivo.classList.add('tab-active'); navAtivo.classList.remove('text-gray-600'); }
       if (aba === 'atualizacoes') document.getElementById('badge-notif').classList.add('hidden');
@@ -3402,6 +3403,7 @@
       document.getElementById(`sub-fazenda-${sub}`).classList.remove('hidden');
       document.getElementById(`sub-btn-${sub}`).className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white';
       if (sub === 'estoque') renderizarEstoque();
+      setTimeout(() => { const el = document.getElementById(`sub-fazenda-${sub}`); if (el) el.scrollIntoView({ block: 'start' }); }, 50);
     }
 
     // =========================================================================
@@ -3513,6 +3515,7 @@
     function irParaEstoqueNexLoc() {
       window._estEmpresa = 'NexLoc'; window._estCat = 'todas';
       mudarAba('fazenda'); mudarSubFazenda('estoque'); renderizarEstoque();
+      setTimeout(() => { const el = document.getElementById('sub-fazenda-estoque'); if (el) el.scrollIntoView({ block: 'start' }); }, 100);
     }
 
     function setStatusEstoque(id, status) {
