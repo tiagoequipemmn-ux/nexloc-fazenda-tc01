@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NexLoc & Fazenda TC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background-color: #f4f6f0; }
+    .tab-active { background-color: #15803d; color: #ffffff; box-shadow: 0 2px 6px rgba(21,128,61,0.3); }
+    .card { background: #ffffff; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; }
+    /* Garante que o input file seja 100% nativo e clicável em qualquer celular Android/iOS */
+    input[type="file"]::file-selector-button {
+      background-color: #f59e0b;
+      color: #1f2937;
+      font-weight: 700;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      margin-right: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="text-gray-800 pb-24">
+
+  <!-- TELA DE LOGIN DA EQUIPE -->
+  <div id="tela-login" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-amber-500 via-yellow-500 to-green-700">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-7 text-center">
+      <div class="flex justify-center items-center gap-3 mb-3">
+        <span class="text-4xl">🚜</span>
+        <span class="text-3xl font-black text-green-800 tracking-tight">TC</span>
+        <span class="text-4xl">🐂</span>
+      </div>
+      <h1 class="text-2xl font-extrabold text-gray-900">NexLoc & Fazenda TC</h1>
+      <p class="text-sm text-gray-500 mt-1 mb-6">Gestão de Frota, Locações e Fazenda • Rio Branco - AC</p>
+
+      <form id="form-login" class="space-y-4 text-left">
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Seu Nome (Autor dos registros)</label>
+          <input type="text" id="login-nome" required placeholder="Ex: Tiago, João, Pedro..."
+            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Senha da Equipe</label>
+          <input type="password" id="login-senha" required placeholder="Digite a senha compartilhada"
+            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
+        </div>
+        <div id="login-erro" class="hidden bg-red-50 border border-red-300 text-red-700 text-sm p-3 rounded-xl"></div>
+        <button type="submit" id="btn-entrar"
+          class="w-full py-3.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-base shadow-lg transition">
+          Entrar no Aplicativo
+        </button>
+      </form>
+      <p class="text-xs text-gray-400 mt-5">NexLoc: (68) 98107-5100 / (68) 99996-0155</p>
+    </div>
+  </div>
+
+  <!-- APLICATIVO PRINCIPAL -->
+  <div id="app-principal" class="hidden">
+    <!-- CABEÇALHO -->
+    <header class="bg-gradient-to-r from-green-800 to-green-700 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md">
+      <div class="max-w-5xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🚜</span>
+          <div>
+            <h1 class="font-extrabold text-lg leading-tight">NexLoc & Fazenda TC</h1>
+            <p class="text-xs text-green-100">Olá, <span id="header-usuario" class="font-bold">Equipe</span> • <span id="status-sync" class="text-amber-300">● Ao vivo</span></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="carregarTudo(true)" title="Atualizar dados" class="p-2 rounded-lg bg-green-900/50 hover:bg-green-900 text-sm">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+          <button onclick="mudarAba('atualizacoes')" class="relative p-2 rounded-lg bg-green-900/50 hover:bg-green-900 text-sm">
+            <i class="fa-solid fa-bell"></i>
+            <span id="badge-notif" class="hidden absolute -top-1 -right-1 bg-amber-500 text-gray-900 text-[10px] font-black px-1.5 rounded-full">!</span>
+          </button>
+          <button onclick="sair()" title="Sair" class="p-2 rounded-lg bg-red-600/80 hover:bg-red-700 text-sm">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTEÚDO DAS ABAS -->
+    <main class="max-w-5xl mx-auto p-4 space-y-5">
+
+      <!-- ABA 1: PAINEL -->
+      <section id="aba-painel" class="space-y-4">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="card p-4 border-l-4 border-amber-500">
+            <p class="text-xs text-gray-500 font-semibold">Custos Frota</p>
+            <p id="kpi-frota" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+          </div>
+          <div class="card p-4 border-l-4 border-green-600">
+            <p class="text-xs text-gray-500 font-semibold">Fazenda TC</p>
+            <p id="kpi-fazenda" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+          </div>
+          <div class="card p-4 border-l-4 border-blue-600">
+            <p class="text-xs text-gray-500 font-semibold">Total Geral</p>
+            <p id="kpi-geral" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+          </div>
+          <div class="card p-4 border-l-4 border-purple-600">
+            <p class="text-xs text-gray-500 font-semibold">Frota Ativa</p>
+            <p id="kpi-maquinas" class="text-xl font-extrabold text-gray-900 mt-1">0 máquinas</p>
+          </div>
+        </div>
+
+        <div class="card p-4">
+          <h2 class="font-bold text-base text-gray-800 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-wrench text-amber-500"></i> Próximas Manutenções
+          </h2>
+          <div id="lista-proximas-manut" class="space-y-2 text-sm text-gray-600">Carregando...</div>
+        </div>
+
+        <div class="card p-4">
+          <h2 class="font-bold text-base text-gray-800 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-chart-pie text-green-700"></i> Gastos por Máquina (Serviços + Custos)
+          </h2>
+          <div id="tabela-gastos-maquina" class="space-y-2 text-sm"></div>
+        </div>
+      </section>
+
+      <!-- ABA 2: MÁQUINAS -->
+      <section id="aba-maquinas" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-extrabold text-gray-900">Frota NexLoc</h2>
+          <button onclick="abrirModalMaquina()" class="bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold px-4 py-2 rounded-xl text-sm shadow">
+            + Nova Máquina
+          </button>
+        </div>
+
+        <div id="lista-maquinas" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ABA 3: CUSTOS -->
+      <section id="aba-custos" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-extrabold text-gray-900">Custos da Frota</h2>
+          <button onclick="abrirModalCusto()" class="bg-green-700 hover:bg-green-800 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">
+            + Lançar Custo
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="resumo-categorias-custo"></div>
+        <div id="lista-custos" class="space-y-2"></div>
+      </section>
+
+      <!-- ABA 4: FAZENDA TC -->
+      <section id="aba-fazenda" class="hidden space-y-4">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="mudarSubFazenda('lancamentos')" id="sub-btn-lancamentos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white">Despesas & Serviços</button>
+          <button onclick="mudarSubFazenda('implementos')" id="sub-btn-implementos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Implementos (Fotos)</button>
+          <button onclick="mudarSubFazenda('lotes')" id="sub-btn-lotes" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Lotes de Campo</button>
+          <button onclick="mudarSubFazenda('gado')" id="sub-btn-gado" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Gado (Marca TC)</button>
+        </div>
+
+        <!-- Sub-aba Lançamentos Fazenda -->
+        <div id="sub-fazenda-lancamentos" class="space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-gray-800">Lançamentos Fazenda TC</h3>
+            <button onclick="abrirModalFazenda()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Lançamento</button>
+          </div>
+          <div id="lista-fazenda-lanc" class="space-y-2"></div>
+        </div>
+
+        <!-- Sub-aba Implementos -->
+        <div id="sub-fazenda-implementos" class="hidden space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-gray-800">Implementos Agrícolas</h3>
+            <button onclick="abrirModalImplemento()" class="bg-amber-500 text-gray-900 font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Implemento</button>
+          </div>
+          <div id="lista-implementos" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Sub-aba Lotes -->
+        <div id="sub-fazenda-lotes" class="hidden space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-gray-800">Lotes de Campo & Pastagem</h3>
+            <button onclick="abrirModalLote()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Lote</button>
+          </div>
+          <div id="lista-lotes" class="space-y-2"></div>
+        </div>
+
+        <!-- Sub-aba Gado -->
+        <div id="sub-fazenda-gado" class="hidden space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-gray-800">Rebanho TC</h3>
+            <button onclick="abrirModalGado()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Evento / Grupo</button>
+          </div>
+          <div id="lista-gado" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ABA 5: ATUALIZAÇÕES -->
+      <section id="aba-atualizacoes" class="hidden space-y-3">
+        <h2 class="text-lg font-extrabold text-gray-900">Feed de Atividades da Equipe</h2>
+        <div id="lista-atividades" class="space-y-2"></div>
+      </section>
+
+    </main>
+
+    <!-- NAVEGAÇÃO INFERIOR -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 px-2 py-2 z-30 shadow-lg">
+      <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1 text-center text-[11px] font-bold">
+        <button onclick="mudarAba('painel')" id="nav-painel" class="py-2 rounded-xl tab-active flex flex-col items-center gap-1">
+          <i class="fa-solid fa-gauge-high text-base"></i><span>Painel</span>
+        </button>
+        <button onclick="mudarAba('maquinas')" id="nav-maquinas" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
+          <i class="fa-solid fa-tractor text-base"></i><span>Máquinas</span>
+        </button>
+        <button onclick="mudarAba('custos')" id="nav-custos" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
+          <i class="fa-solid fa-gas-pump text-base"></i><span>Custos</span>
+        </button>
+        <button onclick="mudarAba('fazenda')" id="nav-fazenda" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
+          <i class="fa-solid fa-cow text-base"></i><span>Fazenda TC</span>
+        </button>
+        <button onclick="mudarAba('atualizacoes')" id="nav-atualizacoes" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
+          <i class="fa-solid fa-clock-rotate-left text-base"></i><span>Equipe</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL EDITAR / CADASTRAR MÁQUINA (COM UPLOAD NATIVO CORRIGIDO) -->
+  <div id="modal-maquina" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="modal-maq-titulo" class="font-extrabold text-lg">Editar Máquina</h3>
+        <button onclick="fecharModal('modal-maquina')" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+
+      <form id="form-maquina" class="space-y-3">
+        <input type="hidden" id="maq-id" />
+
+        <!-- CAMPO DE FOTO NATIVO E VISÍVEL (NUNCA ESCONDIDO) -->
+        <div class="bg-amber-50 border-2 border-dashed border-amber-400 rounded-xl p-3">
+          <label for="maq-foto-input" class="block text-xs font-extrabold uppercase text-amber-900 mb-1.5">
+            📷 Foto da Máquina (Opcional - Câmera ou Galeria)
+          </label>
+          <input type="file" id="maq-foto-input" accept="image/*"
+            class="block w-full text-sm text-gray-700 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:font-bold file:bg-amber-500 file:text-gray-900" />
+          <p id="maq-foto-status" class="text-xs text-gray-600 mt-1">Toque em "Escolher arquivo" acima para tirar foto ou abrir a galeria.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Código *</label>
+            <input type="text" id="maq-codigo" required placeholder="Ex: TR-01" class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Nome *</label>
+            <input type="text" id="maq-nome" required placeholder="Ex: Trator de Pneu" class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Marca / Modelo *</label>
+            <input type="text" id="maq-modelo" required placeholder="Ex: VALMET 980" class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Ano (Opcional)</label>
+            <input type="number" id="maq-ano" placeholder="Ex: 1995" class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Horímetro Atual (0 permitido)</label>
+            <input type="number" step="0.1" id="maq-horimetro" value="0" class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Data Horímetro (Opcional)</label>
+            <input type="date" id="maq-horimetro-data" class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Número de Série (Opcional)</label>
+          <input type="text" id="maq-serial" placeholder="Em branco se não souber" class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Observações</label>
+          <textarea id="maq-obs" rows="2" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+        </div>
+
+        <div id="maq-erro-box" class="hidden bg-red-50 border border-red-300 text-red-700 text-xs p-3 rounded-xl font-medium"></div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="fecharModal('modal-maquina')" class="flex-1 py-3 rounded-xl border font-bold text-sm">Cancelar</button>
+          <button type="submit" id="btn-salvar-maquina" class="flex-1 py-3 rounded-xl bg-green-700 text-white font-bold text-sm shadow">
+            Salvar Máquina
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DETALHES DA MÁQUINA (HORÍMETRO, SERVIÇOS, CHECKLIST) -->
+  <div id="modal-detalhe-maq" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="det-maq-titulo" class="font-extrabold text-lg">Detalhes</h3>
+        <button onclick="fecharModal('modal-detalhe-maq')" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+      <div id="det-maq-conteudo" class="space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- MODAL IMPLEMENTO (FOTO EQUIPAMENTO + FOTO NOTA) -->
+  <div id="modal-implemento" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">Implemento Agrícola</h3>
+        <button onclick="fecharModal('modal-implemento')" class="text-gray-400 text-xl">&times;</button>
+      </div>
+      <form id="form-implemento" class="space-y-3">
+        <input type="hidden" id="imp-id" />
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Nome do Implemento *</label>
+          <input type="text" id="imp-nome" required placeholder="Ex: Grade Aradora" class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Descrição / Estado</label>
+          <input type="text" id="imp-desc" placeholder="Observações gerais" class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+        <div class="bg-amber-50 border border-amber-300 rounded-xl p-3">
+          <label class="block text-xs font-bold text-amber-900 mb-1">📷 Foto do Implemento (Opcional)</label>
+          <input type="file" id="imp-foto-equip" accept="image/*" class="block w-full text-xs" />
+        </div>
+        <div class="bg-blue-50 border border-blue-300 rounded-xl p-3">
+          <label class="block text-xs font-bold text-blue-900 mb-1">🧾 Foto da Nota Fiscal / Recibo (Opcional)</label>
+          <input type="file" id="imp-foto-nota" accept="image/*" class="block w-full text-xs" />
+        </div>
+        <div id="imp-erro-box" class="hidden bg-red-50 border border-red-300 text-red-700 text-xs p-2.5 rounded-xl"></div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="fecharModal('modal-implemento')" class="flex-1 py-2.5 rounded-xl border font-bold text-sm">Cancelar</button>
+          <button type="submit" id="btn-salvar-imp" class="flex-1 py-2.5 rounded-xl bg-green-700 text-white font-bold text-sm">Salvar Implemento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL LANÇAR CUSTO (COM FOTO OPCIONAL DA NOTA) -->
+  <div id="modal-custo" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">Lançar Custo de Máquina</h3>
+        <button onclick="fecharModal('modal-custo')" class="text-gray-400 text-xl">&times;</button>
+      </div>
+      <form id="form-custo" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Máquina *</label>
+          <select id="custo-maquina" required class="w-full p-2.5 border rounded-xl text-sm"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Categoria *</label>
+            <select id="custo-categoria" class="w-full p-2.5 border rounded-xl text-sm">
+              <option value="combustivel">Combustível</option>
+              <option value="lubrificantes">Lubrificantes</option>
+              <option value="filtros">Filtros</option>
+              <option value="gerais">Gerais</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Valor (R$) *</label>
+            <input type="number" step="0.01" id="custo-valor" required placeholder="0.00" class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Descrição / Fornecedor *</label>
+          <input type="text" id="custo-desc" required placeholder="Ex: 100L Diesel Posto X" class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+        <div class="bg-gray-50 border rounded-xl p-2.5">
+          <label class="block text-xs font-bold text-gray-700 mb-1">🧾 Foto da Nota / Recibo (Opcional)</label>
+          <input type="file" id="custo-foto-nota" accept="image/*" class="block w-full text-xs" />
+        </div>
+        <div id="custo-erro-box" class="hidden bg-red-50 text-red-700 text-xs p-2 rounded-xl"></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">Salvar Custo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL FAZENDA LANÇAMENTO -->
+  <div id="modal-fazenda" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">Lançamento Fazenda TC</h3>
+        <button onclick="fecharModal('modal-fazenda')" class="text-gray-400 text-xl">&times;</button>
+      </div>
+      <form id="form-fazenda" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-600">Descrição *</label>
+          <input type="text" id="faz-desc" required placeholder="Ex: Arame liso / Vacina aftosa" class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Valor (R$) *</label>
+            <input type="number" step="0.01" id="faz-valor" required class="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600">Status</label>
+            <select id="faz-status" class="w-full p-2.5 border rounded-xl text-sm">
+              <option value="Pago">Pago</option>
+              <option value="Pendente">Pendente</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">Salvar Lançamento</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO SUPABASE (BANCO ORIGINAL DO PROJETO NEXLOC & FAZENDA TC)
+    // =========================================================================
+    const SUPABASE_URL = 'https://phkhgrzfcifsblecpyrj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_KpvY-Zwp_Fhj4Kw38xw8WQ_UCSArNmT';
+
+    let db = null;
+    let state = {
+      maquinas: [],
+      sistemas: [],
+      servicos: [],
+      custos: [],
+      implementos: [],
+      fazenda: [],
+      lotes: [],
+      gadoGrupos: [],
+      gadoEventos: [],
+      atividades: [],
+      signedUrls: {}
+    };
+
+    // Cria o cliente Supabase sempre injetando o header x-equipe-token
+    function initSupabaseClient() {
+      const token = localStorage.getItem('nexloc_equipe_token') || '';
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        global: {
+          headers: { 'x-equipe-token': token }
+        }
+      });
+      return db;
+    }
+
+    function getAutor() {
+      return localStorage.getItem('nexloc_usuario') || 'Equipe';
+    }
+
+    function formatarMoeda(v) {
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // =========================================================================
+    // AUTENTICAÇÃO (RPC equipe_entrar)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const token = localStorage.getItem('nexloc_equipe_token');
+      const expira = Number(localStorage.getItem('nexloc_token_expira') || 0);
+      const nomeSalvo = localStorage.getItem('nexloc_usuario') || '';
+      if (nomeSalvo) document.getElementById('login-nome').value = nomeSalvo;
+
+      if (token && Date.now() < expira) {
+        iniciarApp();
+      }
+    });
+
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('login-nome').value.trim();
+      const senha = document.getElementById('login-senha').value;
+      const erroEl = document.getElementById('login-erro');
+      const btn = document.getElementById('btn-entrar');
+
+      erroEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Verificando senha...';
+
+      try {
+        const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const { data, error } = await tempClient.rpc('equipe_entrar', { senha });
+
+        if (error || !data) {
+          throw new Error(error?.message || 'Senha da equipe incorreta.');
+        }
+
+        // O RPC pode retornar string direta ou objeto { token: "..." }
+        const tokenFinal = typeof data === 'string' ? data : (data.token || data.equipe_token || JSON.stringify(data));
+
+        localStorage.setItem('nexloc_equipe_token', tokenFinal);
+        localStorage.setItem('nexloc_usuario', nome);
+        localStorage.setItem('nexloc_token_expira', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+
+        iniciarApp();
+      } catch (err) {
+        erroEl.textContent = 'Erro no acesso: ' + err.message;
+        erroEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no Aplicativo';
+      }
+    });
+
+    function sair() {
+      localStorage.removeItem('nexloc_equipe_token');
+      localStorage.removeItem('nexloc_token_expira');
+      location.reload();
+    }
+
+    function iniciarApp() {
+      initSupabaseClient();
+      document.getElementById('tela-login').classList.add('hidden');
+      document.getElementById('app-principal').classList.remove('hidden');
+      document.getElementById('header-usuario').textContent = getAutor();
+
+      carregarTudo();
+      assinarRealtime();
+      setInterval(() => carregarTudo(false), 20000); // Sondagem de reforço a cada 20s
+    }
+
+    // =========================================================================
+    // TEMPO REAL (CANAL equipe:* + REGISTRO DE ATIVIDADE)
+    // =========================================================================
+    function assinarRealtime() {
+      try {
+        db.channel('equipe:geral')
+          .on('broadcast', { event: 'mudanca' }, () => {
+            document.getElementById('badge-notif').classList.remove('hidden');
+            carregarTudo(false);
+          })
+          .subscribe((status) => {
+            const el = document.getElementById('status-sync');
+            if (status === 'SUBSCRIBED') {
+              el.textContent = '● Tempo real ativo';
+              el.className = 'text-amber-300 font-semibold';
+            }
+          });
+      } catch (e) {
+        console.warn('Realtime fallback ativo:', e);
+      }
+    }
+
+    async function registrarAtividade(area, mensagem) {
+      try {
+        await db.from('atividades').insert({
+          autor: getAutor(),
+          area,
+          mensagem
+        });
+      } catch (e) {
+        console.warn('Falha ao registrar atividade:', e);
+      }
+    }
+
+    // =========================================================================
+    // UPLOAD PRIVADO E URL ASSINADA (300s) - BUCKET 'fotos'
+    // =========================================================================
+    async function obterUrlAssinada(caminho) {
+      if (!caminho) return null;
+      if (caminho.startsWith('http')) return caminho;
+      if (state.signedUrls[caminho] && state.signedUrls[caminho].expira > Date.now()) {
+        return state.signedUrls[caminho].url;
+      }
+      const { data, error } = await db.storage.from('fotos').createSignedUrl(caminho, 300);
+      if (error || !data?.signedUrl) return null;
+      state.signedUrls[caminho] = { url: data.signedUrl, expira: Date.now() + 250000 };
+      return data.signedUrl;
+    }
+
+    // =========================================================================
+    // CARREGAMENTO GERAL DOS DADOS
+    // =========================================================================
+    async function carregarTudo(mostrarFeedback = false) {
+      initSupabaseClient();
+      const [
+        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv
+      ] = await Promise.all([
+        db.from('maquinas').select('*').order('codigo'),
+        db.from('sistemas_manutencao').select('*'),
+        db.from('servicos_maquina').select('*').order('created_at', { ascending: false }),
+        db.from('custos').select('*').order('created_at', { ascending: false }),
+        db.from('implementos').select('*').order('created_at', { ascending: false }),
+        db.from('fazenda_lancamentos').select('*').order('created_at', { ascending: false }),
+        db.from('lotes').select('*').order('nome'),
+        db.from('gado_grupos').select('*'),
+        db.from('gado_eventos').select('*').order('created_at', { ascending: false }),
+        db.from('atividades').select('*').order('created_at', { ascending: false }).limit(30)
+      ]);
+
+      state.maquinas = resMaq.data || [];
+      state.sistemas = resSist.data || [];
+      state.servicos = resServ.data || [];
+      state.custos = resCustos.data || [];
+      state.implementos = resImp.data || [];
+      state.fazenda = resFaz.data || [];
+      state.lotes = resLotes.data || [];
+      state.gadoGrupos = resGadoG.data || [];
+      state.gadoEventos = resGadoE.data || [];
+      state.atividades = resAtiv.data || [];
+
+      await renderizarTudo();
+      if (mostrarFeedback) {
+        const el = document.getElementById('status-sync');
+        el.textContent = '● Atualizado agora';
+      }
+    }
+
+    async function renderizarTudo() {
+      renderizarPainel();
+      await renderizarMaquinas();
+      renderizarCustos();
+      await renderizarFazenda();
+      renderizarAtividades();
+    }
+
+    // =========================================================================
+    // RENDER: PAINEL
+    // =========================================================================
+    function renderizarPainel() {
+      const totalServicos = state.servicos.reduce((acc, s) => acc + Number(s.valor || s.custo || 0), 0);
+      const totalCustos = state.custos.reduce((acc, c) => acc + Number(c.valor || 0), 0);
+      const totalFrota = totalServicos + totalCustos;
+      const totalFazenda = state.fazenda.reduce((acc, f) => acc + Number(f.valor || 0), 0);
+
+      document.getElementById('kpi-frota').textContent = formatarMoeda(totalFrota);
+      document.getElementById('kpi-fazenda').textContent = formatarMoeda(totalFazenda);
+      document.getElementById('kpi-geral').textContent = formatarMoeda(totalFrota + totalFazenda);
+      document.getElementById('kpi-maquinas').textContent = `${state.maquinas.length} máquina(s)`;
+
+      // Próximas manutenções
+      const manutEl = document.getElementById('lista-proximas-manut');
+      if (!state.sistemas.length) {
+        manutEl.innerHTML = '<p class="text-gray-400">Nenhum sistema de manutenção cadastrado.</p>';
+      } else {
+        manutEl.innerHTML = state.sistemas.map(s => {
+          const maq = state.maquinas.find(m => m.id === s.maquina_id);
+          const horAtual = Number(maq?.horimetro || 0);
+          const ultima = Number(s.ultima_troca || 0);
+          const interv = Number(s.intervalo_horas || 250);
+          const prox = ultima + interv;
+          const faltam = prox - horAtual;
+          const cor = faltam <= 0 ? 'text-red-600 font-bold' : (faltam <= 50 ? 'text-amber-600 font-bold' : 'text-green-700');
+          return `<div class="flex justify-between items-center border-b pb-1.5">
+            <div><span class="font-bold">${maq?.codigo || ''}</span> • ${s.nome}</div>
+            <div class="${cor}">${faltam <= 0 ? 'VENCIDA (' + Math.abs(faltam).toFixed(1) + 'h)' : 'Faltam ' + faltam.toFixed(1) + 'h'}</div>
+          </div>`;
+        }).join('');
+      }
+
+      // Tabela gastos por máquina
+      const tabEl = document.getElementById('tabela-gastos-maquina');
+      tabEl.innerHTML = state.maquinas.map(m => {
+        const sMaq = state.servicos.filter(s => s.maquina_id === m.id).reduce((a, b) => a + Number(b.valor || b.custo || 0), 0);
+        const cMaq = state.custos.filter(c => c.maquina_id === m.id).reduce((a, b) => a + Number(b.valor || 0), 0);
+        return `<div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl">
+          <div><span class="font-extrabold text-green-800">${m.codigo}</span> - ${m.marca_modelo}</div>
+          <div class="font-bold">${formatarMoeda(sMaq + cMaq)}</div>
+        </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDER & SALVAMENTO: MÁQUINAS (REGRA BANCO PRIMEIRO -> FOTO DEPOIS)
+    // =========================================================================
+    async function renderizarMaquinas() {
+      const container = document.getElementById('lista-maquinas');
+      if (!state.maquinas.length) {
+        container.innerHTML = '<p class="text-gray-500">Nenhuma máquina encontrada. Verifique a senha da equipe.</p>';
+        return;
+      }
+
+      const cards = await Promise.all(state.maquinas.map(async (m) => {
+        const urlFoto = await obterUrlAssinada(m.foto_url);
+        const fotoHtml = urlFoto
+          ? `<img src="${urlFoto}" alt="${m.codigo}" class="w-full h-48 object-cover rounded-xl mb-3 border" />`
+          : `<div class="w-full h-36 bg-amber-50 border-2 border-dashed border-amber-300 rounded-xl mb-3 flex flex-col items-center justify-center text-amber-800">
+              <span class="text-3xl mb-1">🚜</span>
+              <span class="text-xs font-bold">Sem foto cadastrada</span>
+             </div>`;
+
+        return `<div class="card p-4 flex flex-col justify-between">
+          <div>
+            ${fotoHtml}
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="bg-amber-400 text-gray-900 font-black text-xs px-2.5 py-0.5 rounded-full">${m.codigo}</span>
+                <h3 class="font-extrabold text-lg text-gray-900 mt-1">${m.nome}</h3>
+                <p class="text-xs text-gray-500">${m.marca_modelo} ${m.ano ? '• Ano ' + m.ano : ''}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs text-gray-400">Horímetro</p>
+                <p class="font-black text-green-800 text-base">${Number(m.horimetro || 0).toLocaleString('pt-BR')} h</p>
+              </div>
+            </div>
+            <p class="text-xs text-gray-600 mt-2 bg-gray-50 p-2 rounded-lg">${m.observacoes || 'Sem observações'}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t">
+            <button onclick="abrirModalMaquina('${m.id}')" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold text-xs">
+              📷 Editar / Foto
+            </button>
+            <button onclick="abrirDetalhesMaquina('${m.id}')" class="py-2.5 px-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-xs">
+              🔧 Horímetro / Serviços
+            </button>
+          </div>
+        </div>`;
+      }));
+
+      container.innerHTML = cards.join('');
+    }
+
+    function abrirModalMaquina(id = '') {
+      const m = state.maquinas.find(x => x.id === id);
+      document.getElementById('maq-erro-box').classList.add('hidden');
+      document.getElementById('maq-foto-input').value = '';
+      document.getElementById('maq-foto-status').textContent = 'Toque em "Escolher arquivo" acima para tirar foto ou abrir a galeria.';
+
+      if (m) {
+        document.getElementById('modal-maq-titulo').textContent = `Editar ${m.codigo} - ${m.marca_modelo}`;
+        document.getElementById('maq-id').value = m.id;
+        document.getElementById('maq-codigo').value = m.codigo || '';
+        document.getElementById('maq-nome').value = m.nome || '';
+        document.getElementById('maq-modelo').value = m.marca_modelo || '';
+        document.getElementById('maq-ano').value = m.ano || '';
+        document.getElementById('maq-horimetro').value = m.horimetro ?? 0;
+        document.getElementById('maq-horimetro-data').value = m.horimetro_data || '';
+        document.getElementById('maq-serial').value = m.serial || '';
+        document.getElementById('maq-obs').value = m.observacoes || '';
+      } else {
+        document.getElementById('modal-maq-titulo').textContent = 'Nova Máquina';
+        document.getElementById('form-maquina').reset();
+        document.getElementById('maq-id').value = '';
+        document.getElementById('maq-horimetro').value = '0';
+      }
+      document.getElementById('modal-maquina').classList.remove('hidden');
+    }
+
+    document.getElementById('maq-foto-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        document.getElementById('maq-foto-status').textContent = `✅ Foto selecionada: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+      }
+    });
+
+    document.getElementById('form-maquina').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      initSupabaseClient();
+
+      const btn = document.getElementById('btn-salvar-maquina');
+      const erroBox = document.getElementById('maq-erro-box');
+      erroBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Salvando dados...';
+
+      const id = document.getElementById('maq-id').value;
+      const arquivoFoto = document.getElementById('maq-foto-input').files?.[0] || null;
+
+      // Tratamento rigoroso: campos opcionais vazios viram null ou '' conforme o schema
+      const anoVal = document.getElementById('maq-ano').value.trim();
+      const horVal = document.getElementById('maq-horimetro').value.trim();
+      const dataHorVal = document.getElementById('maq-horimetro-data').value.trim();
+
+      const payload = {
+        codigo: document.getElementById('maq-codigo').value.trim(),
+        nome: document.getElementById('maq-nome').value.trim(),
+        marca_modelo: document.getElementById('maq-modelo').value.trim(),
+        ano: anoVal ? parseInt(anoVal, 10) : null,
+        horimetro: horVal !== '' ? Number(horVal) : 0,
+        horimetro_data: dataHorVal ? dataHorVal : null,
+        serial: document.getElementById('maq-serial').value.trim(),
+        observacoes: document.getElementById('maq-obs').value.trim(),
+        autor: getAutor()
+      };
+
+      try {
+        // PASSO 1: SALVAR NO BANCO PRIMEIRO
+        let registroSalvo;
+        if (id) {
+          const { data, error } = await db
+            .from('maquinas')
+            .update(payload)
+            .eq('id', id)
+            .select()
+            .single();
+
+          if (error) {
+            throw new Error(`Banco de dados (UPDATE): ${error.message} [Código: ${error.code || 'RLS'}]`);
+          }
+          registroSalvo = data;
+        } else {
+          const { data, error } = await db
+            .from('maquinas')
+            .insert(payload)
+            .select()
+            .single();
+
+          if (error) {
+            throw new Error(`Banco de dados (INSERT): ${error.message} [Código: ${error.code || 'RLS'}]`);
+          }
+          registroSalvo = data;
+        }
+
+        // PASSO 2: SE HOUVER FOTO, ENVIAR PARA O STORAGE DEPOIS
+        if (arquivoFoto && registroSalvo?.id) {
+          btn.textContent = 'Enviando foto...';
+          const ext = (arquivoFoto.name.split('.').pop() || 'jpg').toLowerCase();
+          const caminho = `maquinas/${registroSalvo.id}_${Date.now()}.${ext}`;
+
+          const { error: upErr } = await db.storage
+            .from('fotos')
+            .upload(caminho, arquivoFoto, {
+              contentType: arquivoFoto.type || 'image/jpeg',
+              upsert: true
+            });
+
+          if (upErr) {
+            await registrarAtividade('Máquinas', `Atualizou ${payload.codigo} (sem foto: ${upErr.message})`);
+            await carregarTudo();
+            throw new Error(`Os dados foram salvos, mas o envio da foto falhou: ${upErr.message}. Tente anexar a foto novamente.`);
+          }
+
+          // PASSO 3: VINCULAR CAMINHO DA FOTO NA TABELA maquinas
+          const { error: linkErr } = await db
+            .from('maquinas')
+            .update({ foto_url: caminho, autor: getAutor() })
+            .eq('id', registroSalvo.id);
+
+          if (linkErr) {
+            // Remove arquivo órfão imediatamente
+            await db.storage.from('fotos').remove([caminho]);
+            throw new Error(`Foto enviada, mas falhou ao gravar link na máquina: ${linkErr.message}`);
+          }
+        }
+
+        await registrarAtividade('Máquinas', `${id ? 'Editou' : 'Cadastrou'} a máquina ${payload.codigo} (${payload.marca_modelo})${arquivoFoto ? ' com foto' : ''}`);
+        fecharModal('modal-maquina');
+        await carregarTudo();
+        alert('✅ Máquina salva com sucesso!');
+      } catch (err) {
+        // Exibe o erro VERDADEIRO do servidor sem esconder nada
+        erroBox.textContent = err.message;
+        erroBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Salvar Máquina';
+      }
+    });
+
+    // =========================================================================
+    // DETALHES DA MÁQUINA: HORÍMETRO, SERVIÇOS E CHECKLIST DIÁRIO
+    // =========================================================================
+    function abrirDetalhesMaquina(id) {
+      const m = state.maquinas.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('det-maq-titulo').textContent = `${m.codigo} • ${m.marca_modelo}`;
+
+      const sistemasMaq = state.sistemas.filter(s => s.maquina_id === id);
+      const servicosMaq = state.servicos.filter(s => s.maquina_id === id);
+
+      const html = `
+        <div class="bg-green-50 p-3 rounded-xl border border-green-200 space-y-2">
+          <h4 class="font-bold text-green-900">⏱️ Lançar Leitura de Horímetro (Atual: ${m.horimetro}h)</h4>
+          <div class="flex gap-2">
+            <input type="number" step="0.1" id="novo-hor-${id}" placeholder="Novo horímetro" class="flex-1 p-2 border rounded-lg bg-white" />
+            <button onclick="salvarHorimetro('${id}')" class="bg-green-700 text-white font-bold px-4 py-2 rounded-lg">Salvar</button>
+          </div>
+        </div>
+
+        <div class="bg-amber-50 p-3 rounded-xl border border-amber-200 space-y-2">
+          <h4 class="font-bold text-amber-900">🔧 Lançar Serviço / Manutenção</h4>
+          <input type="text" id="serv-desc-${id}" placeholder="Descrição do serviço (ex: Troca óleo motor)" class="w-full p-2 border rounded-lg bg-white" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" step="0.01" id="serv-val-${id}" placeholder="Valor R$" class="p-2 border rounded-lg bg-white" />
+            <select id="serv-sist-${id}" class="p-2 border rounded-lg bg-white">
+              <option value="">Sem sistema específico</option>
+              ${sistemasMaq.map(s => `<option value="${s.id}">Reiniciar: ${s.nome}</option>`).join('')}
+            </select>
+          </div>
+          <button onclick="salvarServico('${id}')" class="w-full bg-amber-500 text-gray-900 font-bold py-2 rounded-lg">Registrar Serviço</button>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-gray-800 mb-1">Histórico de Serviços (${servicosMaq.length})</h4>
+          <div class="space-y-1 max-h-40 overflow-y-auto">
+            ${servicosMaq.map(s => `<div class="p-2 bg-gray-50 rounded border flex justify-between">
+              <span>${s.descricao || s.servico || 'Serviço'}</span>
+              <span class="font-bold">${formatarMoeda(s.valor || s.custo)}</span>
+            </div>`).join('') || '<p class="text-gray-400">Nenhum serviço registrado.</p>'}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('det-maq-conteudo').innerHTML = html;
+      document.getElementById('modal-detalhe-maq').classList.remove('hidden');
+    }
+
+    async function salvarHorimetro(maquinaId) {
+      const val = Number(document.getElementById(`novo-hor-${maquinaId}`).value);
+      if (isNaN(val) || val < 0) return alert('Informe um horímetro válido.');
+
+      const hoje = new Date().toISOString().split('T')[0];
+      const { error: err1 } = await db.from('leituras_horimetro').insert({
+        maquina_id: maquinaId,
+        horimetro: val,
+        data: hoje,
+        autor: getAutor()
+      });
+      if (err1) return alert('Erro ao salvar leitura: ' + err1.message);
+
+      const { error: err2 } = await db.from('maquinas').update({
+        horimetro: val,
+        horimetro_data: hoje,
+        autor: getAutor()
+      }).eq('id', maquinaId);
+      if (err2) return alert('Erro ao atualizar máquina: ' + err2.message);
+
+      const m = state.maquinas.find(x => x.id === maquinaId);
+      await registrarAtividade('Horímetro', `Atualizou ${m?.codigo} para ${val}h`);
+      fecharModal('modal-detalhe-maq');
+      await carregarTudo();
+      alert('✅ Horímetro atualizado!');
+    }
+
+    async function salvarServico(maquinaId) {
+      const desc = document.getElementById(`serv-desc-${maquinaId}`).value.trim();
+      const valor = Number(document.getElementById(`serv-val-${maquinaId}`).value || 0);
+      const sistemaId = document.getElementById(`serv-sist-${maquinaId}`).value;
+      if (!desc) return alert('Descreva o serviço.');
+
+      const m = state.maquinas.find(x => x.id === maquinaId);
+      const { error } = await db.from('servicos_maquina').insert({
+        maquina_id: maquinaId,
+        descricao: desc,
+        valor,
+        horimetro: m?.horimetro || 0,
+        autor: getAutor()
+      });
+      if (error) return alert('Erro ao salvar serviço: ' + error.message);
+
+      if (sistemaId) {
+        await db.from('sistemas_manutencao').update({
+          ultima_troca: m?.horimetro || 0
+        }).eq('id', sistemaId);
+      }
+
+      await registrarAtividade('Manutenção', `Serviço em ${m?.codigo}: ${desc} (${formatarMoeda(valor)})`);
+      fecharModal('modal-detalhe-maq');
+      await carregarTudo();
+      alert('✅ Serviço salvo!');
+    }
+
+    // =========================================================================
+    // CUSTOS
+    // =========================================================================
+    function renderizarCustos() {
+      const cats = ['combustivel', 'lubrificantes', 'filtros', 'gerais'];
+      const labels = { combustivel: 'Combustível', lubrificantes: 'Lubrificantes', filtros: 'Filtros', gerais: 'Gerais' };
+
+      document.getElementById('resumo-categorias-custo').innerHTML = cats.map(c => {
+        const soma = state.custos.filter(x => x.categoria === c).reduce((a, b) => a + Number(b.valor || 0), 0);
+        return `<div class="card p-3 text-center">
+          <p class="text-[11px] text-gray-500 font-bold uppercase">${labels[c]}</p>
+          <p class="font-extrabold text-sm text-gray-900 mt-1">${formatarMoeda(soma)}</p>
+        </div>`;
+      }).join('');
+
+      document.getElementById('lista-custos').innerHTML = state.custos.map(c => {
+        const m = state.maquinas.find(x => x.id === c.maquina_id);
+        return `<div class="card p-3 flex justify-between items-center text-sm">
+          <div>
+            <span class="font-bold text-green-800">${m?.codigo || 'Frota'}</span> • <span class="uppercase text-xs bg-gray-100 px-2 py-0.5 rounded">${c.categoria}</span>
+            <p class="font-medium text-gray-800 mt-0.5">${c.descricao || ''}</p>
+          </div>
+          <div class="font-extrabold text-gray-900">${formatarMoeda(c.valor)}</div>
+        </div>`;
+      }).join('') || '<p class="text-gray-400 text-sm">Nenhum custo lançado ainda.</p>';
+    }
+
+    function abrirModalCusto() {
+      const sel = document.getElementById('custo-maquina');
+      sel.innerHTML = state.maquinas.map(m => `<option value="${m.id}">${m.codigo} - ${m.marca_modelo}</option>`).join('');
+      document.getElementById('modal-custo').classList.remove('hidden');
+    }
+
+    document.getElementById('form-custo').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const maquina_id = document.getElementById('custo-maquina').value;
+      const categoria = document.getElementById('custo-categoria').value;
+      const valor = Number(document.getElementById('custo-valor').value);
+      const descricao = document.getElementById('custo-desc').value.trim();
+
+      const { error } = await db.from('custos').insert({
+        maquina_id,
+        categoria,
+        valor,
+        descricao,
+        autor: getAutor()
+      });
+      if (error) return alert('Erro ao salvar custo: ' + error.message);
+
+      const m = state.maquinas.find(x => x.id === maquina_id);
+      await registrarAtividade('Custos', `Lançou ${formatarMoeda(valor)} (${categoria}) em ${m?.codigo}`);
+      fecharModal('modal-custo');
+      document.getElementById('form-custo').reset();
+      await carregarTudo();
+      alert('✅ Custo salvo!');
+    });
+
+    // =========================================================================
+    // FAZENDA TC & IMPLEMENTOS (COM FOTOS)
+    // =========================================================================
+    async function renderizarFazenda() {
+      // Lançamentos
+      document.getElementById('lista-fazenda-lanc').innerHTML = state.fazenda.map(f => `
+        <div class="card p-3 flex justify-between items-center text-sm">
+          <div>
+            <p class="font-bold text-gray-900">${f.descricao}</p>
+            <span class="text-xs px-2 py-0.5 rounded-full ${f.status === 'Pago' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">${f.status || 'Pago'}</span>
+          </div>
+          <div class="font-extrabold">${formatarMoeda(f.valor)}</div>
+        </div>
+      `).join('') || '<p class="text-gray-400 text-sm">Nenhum lançamento na Fazenda TC.</p>';
+
+      // Implementos com fotos privadas
+      const impCards = await Promise.all(state.implementos.map(async (imp) => {
+        const urlEquip = await obterUrlAssinada(imp.foto_url || imp.foto_equipamento_url);
+        const urlNota = await obterUrlAssinada(imp.nota_url || imp.foto_nota_url);
+        return `<div class="card p-3 space-y-2">
+          ${urlEquip ? `<img src="${urlEquip}" class="w-full h-36 object-cover rounded-xl border" />` : ''}
+          <div class="flex justify-between items-center">
+            <h4 class="font-extrabold text-gray-900">${imp.nome}</h4>
+            ${urlNota ? `<a href="${urlNota}" target="_blank" class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-lg">Ver Nota</a>` : ''}
+          </div>
+          <p class="text-xs text-gray-500">${imp.descricao || imp.observacoes || ''}</p>
+        </div>`;
+      }));
+      document.getElementById('lista-implementos').innerHTML = impCards.join('') || '<p class="text-gray-400 text-sm">Nenhum implemento.</p>';
+
+      // Lotes
+      document.getElementById('lista-lotes').innerHTML = state.lotes.map(l => `
+        <div class="card p-3 text-sm">
+          <p class="font-bold">${l.nome}</p>
+          <p class="text-xs text-gray-500">${l.descricao || l.status || ''}</p>
+        </div>
+      `).join('') || '<p class="text-gray-400 text-sm">Nenhum lote cadastrado.</p>';
+
+      // Gado
+      document.getElementById('lista-gado').innerHTML = state.gadoGrupos.map(g => `
+        <div class="card p-3 flex justify-between items-center text-sm">
+          <span class="font-bold">${g.nome}</span>
+          <span class="bg-green-100 text-green-800 font-extrabold px-3 py-1 rounded-full">${g.quantidade || 0} cabeças</span>
+        </div>
+      `).join('') || '<p class="text-gray-400 text-sm">Nenhum grupo de gado cadastrado.</p>';
+    }
+
+    function abrirModalImplemento() {
+      document.getElementById('form-implemento').reset();
+      document.getElementById('imp-erro-box').classList.add('hidden');
+      document.getElementById('modal-implemento').classList.remove('hidden');
+    }
+
+    document.getElementById('form-implemento').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-salvar-imp');
+      const erroBox = document.getElementById('imp-erro-box');
+      erroBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+
+      const nome = document.getElementById('imp-nome').value.trim();
+      const descricao = document.getElementById('imp-desc').value.trim();
+      const fileEquip = document.getElementById('imp-foto-equip').files?.[0];
+      const fileNota = document.getElementById('imp-foto-nota').files?.[0];
+
+      try {
+        // 1. Banco primeiro
+        const { data: impSalvo, error } = await db.from('implementos').insert({
+          nome,
+          descricao,
+          autor: getAutor()
+        }).select().single();
+
+        if (error) throw new Error('Erro ao salvar implemento: ' + error.message);
+
+        // 2. Upload foto equipamento
+        const updates = {};
+        if (fileEquip) {
+          const ext = fileEquip.name.split('.').pop() || 'jpg';
+          const pathEquip = `implementos/${impSalvo.id}_equip_${Date.now()}.${ext}`;
+          const { error: up1 } = await db.storage.from('fotos').upload(pathEquip, fileEquip, { upsert: true });
+          if (up1) throw new Error('Implemento salvo, mas erro na foto do equipamento: ' + up1.message);
+          updates.foto_url = pathEquip;
+        }
+
+        // 3. Upload foto nota
+        if (fileNota) {
+          const ext = fileNota.name.split('.').pop() || 'jpg';
+          const pathNota = `implementos/${impSalvo.id}_nota_${Date.now()}.${ext}`;
+          const { error: up2 } = await db.storage.from('fotos').upload(pathNota, fileNota, { upsert: true });
+          if (up2) throw new Error('Implemento salvo, mas erro na foto da nota: ' + up2.message);
+          updates.nota_url = pathNota;
+        }
+
+        if (Object.keys(updates).length > 0) {
+          await db.from('implementos').update(updates).eq('id', impSalvo.id);
+        }
+
+        await registrarAtividade('Fazenda TC', `Adicionou implemento: ${nome}`);
+        fecharModal('modal-implemento');
+        await carregarTudo();
+        alert('✅ Implemento salvo com sucesso!');
+      } catch (err) {
+        erroBox.textContent = err.message;
+        erroBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Salvar Implemento';
+      }
+    });
+
+    function abrirModalFazenda() {
+      document.getElementById('modal-fazenda').classList.remove('hidden');
+    }
+
+    document.getElementById('form-fazenda').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const descricao = document.getElementById('faz-desc').value.trim();
+      const valor = Number(document.getElementById('faz-valor').value);
+      const status = document.getElementById('faz-status').value;
+
+      const { error } = await db.from('fazenda_lancamentos').insert({
+        descricao,
+        valor,
+        status,
+        autor: getAutor()
+      });
+      if (error) return alert('Erro ao salvar: ' + error.message);
+
+      await registrarAtividade('Fazenda TC', `Lançou ${descricao} (${formatarMoeda(valor)})`);
+      fecharModal('modal-fazenda');
+      document.getElementById('form-fazenda').reset();
+      await carregarTudo();
+    });
+
+    // =========================================================================
+    // ATUALIZAÇÕES
+    // =========================================================================
+    function renderizarAtividades() {
+      document.getElementById('lista-atividades').innerHTML = state.atividades.map(a => `
+        <div class="card p-3 text-sm flex justify-between items-start">
+          <div>
+            <span class="font-bold text-green-800">${a.autor || 'Equipe'}</span>
+            <span class="text-xs bg-gray-100 px-2 py-0.5 rounded ml-1">${a.area || 'Geral'}</span>
+            <p class="text-gray-700 mt-1">${a.mensagem}</p>
+          </div>
+          <span class="text-[11px] text-gray-400">${a.created_at ? new Date(a.created_at).toLocaleString('pt-BR') : ''}</span>
+        </div>
+      `).join('') || '<p class="text-gray-400 text-sm">Nenhuma atividade registrada.</p>';
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE ABAS E MODAIS
+    // =========================================================================
+    function mudarAba(aba) {
+      ['painel', 'maquinas', 'custos', 'fazenda', 'atualizacoes'].forEach(nome => {
+        document.getElementById(`aba-${nome}`).classList.add('hidden');
+        document.getElementById(`nav-${nome}`).classList.remove('tab-active');
+        document.getElementById(`nav-${nome}`).classList.add('text-gray-600');
+      });
+      document.getElementById(`aba-${aba}`).classList.remove('hidden');
+      document.getElementById(`nav-${aba}`).classList.add('tab-active');
+      document.getElementById(`nav-${aba}`).classList.remove('text-gray-600');
+      if (aba === 'atualizacoes') document.getElementById('badge-notif').classList.add('hidden');
+    }
+
+    function mudarSubFazenda(sub) {
+      ['lancamentos', 'implementos', 'lotes', 'gado'].forEach(s => {
+        document.getElementById(`sub-fazenda-${s}`).classList.add('hidden');
+        document.getElementById(`sub-btn-${s}`).className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white border';
+      });
+      document.getElementById(`sub-fazenda-${sub}`).classList.remove('hidden');
+      document.getElementById(`sub-btn-${sub}`).className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white';
+    }
+
+    function fecharModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
