@@ -1,0 +1,2 @@
+ALTER TABLE public.maquinas ADD COLUMN IF NOT EXISTS serial text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS horimetro_data date;
+ALTER TABLE public.sistemas_manutencao ADD COLUMN IF NOT EXISTS ultima_troca_data date;

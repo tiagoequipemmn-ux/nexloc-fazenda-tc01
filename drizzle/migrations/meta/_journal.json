@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796731162337,
+      "tag": "0000_create_nexloc_fazenda_tc",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796733933904,
+      "tag": "0001_nx01_identificacao_datas_manutencao",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796736097103,
+      "tag": "0002_senha_equipe",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796736862236,
+      "tag": "0003_reforcar_regras_senha_equipe",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796736929294,
+      "tag": "0004_restringir_configuracao_da_senha",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796736948134,
+      "tag": "0005_validar_senha_sem_alterar_configuracao",
+      "breakpoints": true
+    }
+  ]
+}
