@@ -1472,6 +1472,7 @@
         const abaSalva = localStorage.getItem('nexloc_aba_ativa');
         const permitidas = getPerfil() === 'Operador' ? ['painel', 'maquinas', 'servicos'] : ['painel', 'maquinas', 'servicos', 'gado', 'financeiro', 'fazenda', 'atualizacoes'];
         if (abaSalva && permitidas.includes(abaSalva) && abaSalva !== 'painel') mudarAba(abaSalva);
+        else aplicarTema(abaSalva || 'painel'); // Painel também precisa do tema amarelo ao abrir
         const subSalvo = localStorage.getItem('nexloc_sub_fazenda');
         if (subSalvo && ['lancamentos', 'implementos', 'lotes', 'estoque'].includes(subSalvo)) mudarSubFazenda(subSalvo);
       } catch (e) {}
