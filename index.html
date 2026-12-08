@@ -203,20 +203,59 @@
 
       <!-- ABA 4: FINANCEIRO -->
       <section id="aba-financeiro" class="hidden space-y-4">
-        <div class="flex justify-between items-center">
+        <div class="flex justify-between items-center flex-wrap gap-2">
           <h2 class="text-lg font-extrabold text-gray-900">Financeiro</h2>
-          <button onclick="abrirModalCusto()" class="bg-green-700 hover:bg-green-800 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">
-            + Lançar Custo
-          </button>
+          <div class="flex gap-2">
+            <button onclick="abrirModalFinLanc('receita')" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow">+ Lançar Receita</button>
+            <button onclick="abrirModalFinLanc('custo')" class="bg-red-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow">+ Lançar Custo/Despesa</button>
+          </div>
         </div>
-        <div class="card p-4">
-          <h3 class="font-bold text-gray-800 mb-2">💰 Receitas por modalidade (mês)</h3>
-          <div id="resumo-receitas" class="space-y-1.5 text-sm text-gray-700"></div>
+        <div class="card p-3 space-y-2">
+          <div class="flex flex-wrap gap-2 items-center">
+            <button onclick="setFiltroFinEmpresa('ambas')" id="fin-f-ambas" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-green-700 text-white">Ambas</button>
+            <button onclick="setFiltroFinEmpresa('NexLoc')" id="fin-f-nexloc" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border">NexLoc</button>
+            <button onclick="setFiltroFinEmpresa('Fazenda TC')" id="fin-f-fazenda" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border">Fazenda TC</button>
+            <div class="flex items-center gap-1 bg-gray-50 border rounded-xl px-2 py-1 ml-auto">
+              <button onclick="mudarMesFin(-1)" class="font-extrabold px-1.5">‹</button>
+              <span id="fin-mes-label" class="font-bold text-sm min-w-[110px] text-center">Dezembro 2026</span>
+              <button onclick="mudarMesFin(1)" class="font-extrabold px-1.5">›</button>
+              <button onclick="mudarMesFinHoje()" class="text-xs font-bold bg-green-100 text-green-800 px-2 py-1 rounded-lg">Hoje</button>
+            </div>
+          </div>
         </div>
-
-        <h3 class="font-bold text-gray-800">Custos da Frota</h3>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="resumo-categorias-custo"></div>
-        <div id="lista-custos" class="space-y-2"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="card p-3 text-center border-t-4 border-green-600"><p class="text-[11px] font-bold text-gray-500">💰 Receita Total</p><p id="fin-receita" class="font-extrabold text-base text-green-700">R$ 0,00</p><p id="fin-receita-det" class="text-[10px] text-gray-400 leading-tight"></p></div>
+          <div class="card p-3 text-center border-t-4 border-red-500"><p class="text-[11px] font-bold text-gray-500">📉 Custos &amp; Despesas</p><p id="fin-custos" class="font-extrabold text-base text-red-600">R$ 0,00</p><p id="fin-custos-det" class="text-[10px] text-gray-400 leading-tight"></p></div>
+          <div class="card p-3 text-center border-t-4 border-blue-600"><p class="text-[11px] font-bold text-gray-500">✅ Lucro Líquido</p><p id="fin-lucro" class="font-extrabold text-base">R$ 0,00</p><p id="fin-margem" class="text-[10px] font-bold"></p></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="card p-3"><p class="text-[11px] font-bold text-gray-500">🚜 Lucro NexLoc</p><p id="fin-lucro-nexloc" class="font-extrabold text-base">R$ 0,00</p><p id="fin-lucro-nexloc-det" class="text-[10px] text-gray-400"></p></div>
+          <div class="card p-3"><p class="text-[11px] font-bold text-gray-500">🐂 Resultado Fazenda TC</p><p id="fin-lucro-fazenda" class="font-extrabold text-base">R$ 0,00</p><p id="fin-lucro-fazenda-det" class="text-[10px] text-gray-400"></p></div>
+        </div>
+        <div class="card p-3 space-y-2">
+          <h3 class="font-bold text-gray-800">📊 Evolução — 6 meses (Receita × Custos × Lucro)</h3>
+          <div id="fin-graf-evolucao" class="overflow-x-auto"></div>
+        </div>
+        <div class="card p-3 space-y-2">
+          <h3 class="font-bold text-gray-800">🍩 Gastos do mês — por categoria</h3>
+          <div id="fin-graf-donut" class="flex flex-col items-center gap-2"></div>
+        </div>
+        <div class="card p-3 space-y-2">
+          <h3 class="font-bold text-gray-800">🚜 Lucro por máquina / frente</h3>
+          <div id="fin-graf-maquinas" class="space-y-3"></div>
+        </div>
+        <div class="card p-3 space-y-2">
+          <div class="flex justify-between items-center flex-wrap gap-2">
+            <h3 class="font-bold text-gray-800">🧾 Extrato do mês</h3>
+            <button onclick="exportarResumoFinWhats()" class="bg-green-600 text-white font-bold px-3 py-2 rounded-xl text-xs">📲 Exportar resumo (WhatsApp)</button>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="setFiltroFinExtrato('todos')" id="fin-ex-todos" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-green-700 text-white">Todos</button>
+            <button onclick="setFiltroFinExtrato('entradas')" id="fin-ex-entradas" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border">Entradas</button>
+            <button onclick="setFiltroFinExtrato('saidas')" id="fin-ex-saidas" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border">Saídas</button>
+          </div>
+          <div id="fin-extrato" class="space-y-2"></div>
+        </div>
       </section>
 
       <!-- ABA 4: FAZENDA TC -->
@@ -1174,6 +1213,28 @@
         <div><label class="block text-xs font-bold text-gray-600">Destino *</label><select id="est-bx-destino" class="w-full p-2.5 border rounded-xl text-sm"></select><p class="text-[11px] text-gray-400">O valor consumido (quantidade × custo unitário) é lançado automaticamente no custo da máquina ou da Fazenda TC.</p></div>
         <div><label class="block text-xs font-bold text-gray-600">Observação</label><textarea id="est-bx-obs" rows="2" placeholder="Ex.: suplementação do lote 3" class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
         <div class="flex gap-2"><button type="button" onclick="fecharModal('modal-estoque-baixa')" class="flex-1 bg-gray-200 font-bold py-2.5 rounded-xl text-sm">Cancelar</button><button type="submit" class="flex-1 bg-red-600 text-white font-bold py-2.5 rounded-xl text-sm">Confirmar Baixa</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-fin-lanc" class="hidden fixed inset-0 bg-black/60 z-50 flex justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 m-auto">
+      <h3 id="fin-lanc-titulo" class="font-extrabold text-lg">Lançar</h3>
+      <form id="form-fin-lanc" class="space-y-3">
+        <input type="hidden" id="fin-lanc-tipo" value="receita">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-gray-600">Data *</label><input id="fin-lanc-data" type="date" class="w-full p-2.5 border rounded-xl text-sm" required></div>
+          <div><label class="block text-xs font-bold text-gray-600">Empresa *</label><select id="fin-lanc-empresa" class="w-full p-2.5 border rounded-xl text-sm"><option>NexLoc</option><option>Fazenda TC</option></select></div>
+        </div>
+        <div><label class="block text-xs font-bold text-gray-600">Categoria *</label><select id="fin-lanc-cat" class="w-full p-2.5 border rounded-xl text-sm"></select></div>
+        <div><label class="block text-xs font-bold text-gray-600">Máquina / Lote vinculado</label><select id="fin-lanc-vinc" class="w-full p-2.5 border rounded-xl text-sm"></select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-gray-600">Valor (R$) *</label><input id="fin-lanc-valor" type="number" step="0.01" min="0" placeholder="0,00" class="w-full p-2.5 border rounded-xl text-sm" required></div>
+          <div><label class="block text-xs font-bold text-gray-600">Status *</label><select id="fin-lanc-status" class="w-full p-2.5 border rounded-xl text-sm"><option>Pago</option><option>Pendente</option></select></div>
+        </div>
+        <div><label class="block text-xs font-bold text-gray-600">Observação</label><textarea id="fin-lanc-obs" rows="2" placeholder="Ex.: venda de 5 bezerros, pagamento do cliente X" class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
+        <div><label class="block text-xs font-bold text-gray-600">Foto da nota / comprovante (opcional)</label><input id="fin-lanc-foto" type="file" accept="image/*" class="w-full p-2 border rounded-xl text-sm"></div>
+        <div class="flex gap-2"><button type="button" onclick="fecharModal('modal-fin-lanc')" class="flex-1 bg-gray-200 font-bold py-2.5 rounded-xl text-sm">Cancelar</button><button type="submit" class="flex-1 bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm">Salvar Lançamento</button></div>
       </form>
     </div>
   </div>
@@ -2494,27 +2555,8 @@
     }
 
     function renderizarCustos() {
-      const cats = ['combustivel', 'lubrificantes', 'filtros', 'gerais'];
-      const labels = { combustivel: 'Combustível', lubrificantes: 'Lubrificantes', filtros: 'Filtros', gerais: 'Gerais' };
-
-      document.getElementById('resumo-categorias-custo').innerHTML = cats.map(c => {
-        const soma = state.custos.filter(x => x.categoria === c).reduce((a, b) => a + Number(b.valor || 0), 0);
-        return `<div class="card p-3 text-center">
-          <p class="text-[11px] text-gray-500 font-bold uppercase">${labels[c]}</p>
-          <p class="font-extrabold text-sm text-gray-900 mt-1">${formatarMoeda(soma)}</p>
-        </div>`;
-      }).join('');
-
-      document.getElementById('lista-custos').innerHTML = state.custos.map(c => {
-        const m = state.maquinas.find(x => x.id === c.maquina_id);
-        return `<div class="card p-3 flex justify-between items-center text-sm">
-          <div>
-            <span class="font-bold text-green-800">${m?.codigo || 'Frota'}</span> • <span class="uppercase text-xs bg-gray-100 px-2 py-0.5 rounded">${c.categoria}</span>
-            ${detalhesHtml(c.descricao)}
-          </div>
-          <div class="font-extrabold text-gray-900">${formatarMoeda(c.valor)}</div>
-        </div>`;
-      }).join('') || '<p class="text-gray-400 text-sm">Nenhum custo lançado ainda.</p>';
+      // A aba Financeiro agora é o DRE completo (receitas, custos, lucro, gráficos e extrato)
+      renderizarFinanceiro();
     }
 
     function abrirModalCusto() {
@@ -3680,6 +3722,350 @@
       await carregarTudo();
       alert(custoOk ? `✅ Baixa feita! Custo de ${formatarMoeda(valorConsumido)} lançado em ${destinoLabel}.` : '⚠️ Baixa feita no estoque, mas o custo não foi lançado (sem internet?). Lance manualmente em Custos/Fazenda.');
     });
+
+    // =========================================================================
+    // FINANCEIRO — DRE, GRÁFICOS E EXTRATO (RECEITAS, CUSTOS, LUCRO)
+    // =========================================================================
+    window._finMes = window._finMes || mesAtualStr();
+    window._finEmpresa = window._finEmpresa || 'ambas';
+    window._finExtrato = window._finExtrato || 'todos';
+    const FIN_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const FIN_CATS_RECEITA = ['Aluguel Mensal', 'Por Hora', 'Guincho', 'Venda de Gado', 'Outras Receitas'];
+    const FIN_CATS_CUSTO = ['Combustível', 'Lubrificantes / Filtros', 'Peças / Mecânico', 'Ração / Sal / Sanidade', 'Despesas Gerais'];
+    const MAP_CUSTO_SUPABASE = { 'Combustível': 'combustivel', 'Lubrificantes / Filtros': 'filtros', 'Peças / Mecânico': 'gerais', 'Ração / Sal / Sanidade': 'gerais', 'Despesas Gerais': 'gerais' };
+
+    function lerFinManuais() { try { return JSON.parse(localStorage.getItem('nexloc_fin_lancamentos') || '[]'); } catch (e) { return []; } }
+    function salvarFinManuais(l) { localStorage.setItem('nexloc_fin_lancamentos', JSON.stringify(l)); }
+    function finMesDe(str) { return String(str || '').slice(0, 7); }
+    function finDataDe(str) { return String(str || '').slice(0, 10); }
+
+    // Receitas e custos do mês (empresa: 'ambas' | 'NexLoc' | 'Fazenda TC')
+    // As baixas de Estoque e as Ordens de Serviço já caem em custos / fazenda_lancamentos,
+    // então aqui elas entram sem duplicar: o subconjunto "Uso de estoque" é só leitura.
+    function finDados(mes, empresa) {
+      const incN = empresa !== 'Fazenda TC', incF = empresa !== 'NexLoc';
+      const manuais = lerFinManuais().filter(x => finMesDe(x.data) === mes);
+      const rec = { mensal: 0, horas: 0, guincho: 0, fazenda: 0, manualN: 0, manualF: 0 };
+      if (incN) {
+        rec.mensal = state.contratos.filter(c => c.status !== 'Encerrado').reduce((a, c) => a + Number(c.valor_mensal || 0), 0);
+        rec.horas = state.trabalhosHora.filter(t => !t.uso_interno && finMesDe(t.data) === mes).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+        rec.guincho = state.guinchos.filter(g => finMesDe(g.data_hora) === mes).reduce((a, g) => a + Number(g.valor || 0), 0);
+        rec.manualN = manuais.filter(x => x.tipo === 'receita' && x.empresa === 'NexLoc').reduce((a, x) => a + Number(x.valor || 0), 0);
+      }
+      if (incF) {
+        rec.fazenda = manuais.filter(x => x.tipo === 'receita' && x.empresa === 'Fazenda TC').reduce((a, x) => a + Number(x.valor || 0), 0);
+        rec.manualF = 0;
+      }
+      const recNexloc = rec.mensal + rec.horas + rec.guincho + rec.manualN;
+      const recFazenda = rec.fazenda;
+      const cus = { frota: 0, combustivel: 0, lubFiltros: 0, pecas: 0, fazenda: 0, horasInt: 0, estoque: 0, manualN: 0, manualF: 0 };
+      if (incN) {
+        const cn = state.custos.filter(c => finMesDe(c.created_at) === mes);
+        cus.frota = cn.reduce((a, c) => a + Number(c.valor || 0), 0);
+        cus.combustivel = cn.filter(c => c.categoria === 'combustivel').reduce((a, c) => a + Number(c.valor || 0), 0);
+        cus.lubFiltros = cn.filter(c => ['lubrificantes', 'filtros'].includes(c.categoria)).reduce((a, c) => a + Number(c.valor || 0), 0);
+        cus.pecas = cn.filter(c => c.categoria === 'gerais').reduce((a, c) => a + Number(c.valor || 0), 0);
+        cus.estoque += cn.filter(c => String(c.descricao || '').startsWith('Uso de estoque')).reduce((a, c) => a + Number(c.valor || 0), 0);
+        cus.manualN = manuais.filter(x => x.tipo === 'custo' && x.empresa === 'NexLoc').reduce((a, x) => a + Number(x.valor || 0), 0);
+      }
+      if (incF) {
+        const cf = state.fazenda.filter(f => finMesDe(f.data || f.created_at) === mes);
+        cus.fazenda = cf.reduce((a, f) => a + Number(f.valor || 0), 0);
+        cus.estoque += cf.filter(f => String(f.descricao || '').startsWith('Uso de estoque')).reduce((a, f) => a + Number(f.valor || 0), 0);
+        cus.horasInt = state.trabalhosHora.filter(t => t.uso_interno && finMesDe(t.data) === mes).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+        cus.manualF = manuais.filter(x => x.tipo === 'custo' && x.empresa === 'Fazenda TC').reduce((a, x) => a + Number(x.valor || 0), 0);
+      }
+      const cusNexloc = cus.frota + cus.manualN;
+      const cusFazenda = cus.fazenda + cus.horasInt + cus.manualF;
+      return {
+        rec, cus,
+        receitaTotal: recNexloc + recFazenda,
+        custoTotal: cusNexloc + cusFazenda,
+        lucroNexloc: recNexloc - cusNexloc,
+        lucroFazenda: recFazenda - cusFazenda,
+        recNexloc, recFazenda, cusNexloc, cusFazenda
+      };
+    }
+
+    function finBaldeGastos(mes, empresa) {
+      const incN = empresa !== 'Fazenda TC', incF = empresa !== 'NexLoc';
+      const manuais = lerFinManuais().filter(x => x.tipo === 'custo' && finMesDe(x.data) === mes);
+      const b = [
+        { nome: 'Combustível', valor: 0, cor: '#16a34a' },
+        { nome: 'Lubrificantes / Filtros', valor: 0, cor: '#d97706' },
+        { nome: 'Peças / Mecânico', valor: 0, cor: '#2563eb' },
+        { nome: 'Ração / Sal / Sanidade', valor: 0, cor: '#9333ea' },
+        { nome: 'Despesas Gerais', valor: 0, cor: '#6b7280' }
+      ];
+      if (incN) {
+        state.custos.filter(c => finMesDe(c.created_at) === mes).forEach(c => {
+          const v = Number(c.valor || 0);
+          if (c.categoria === 'combustivel') b[0].valor += v;
+          else if (['lubrificantes', 'filtros'].includes(c.categoria)) b[1].valor += v;
+          else b[2].valor += v;
+        });
+        manuais.filter(x => x.empresa === 'NexLoc').forEach(x => {
+          const i = FIN_CATS_CUSTO.indexOf(x.categoria);
+          if (i >= 0) b[i].valor += Number(x.valor || 0); else b[4].valor += Number(x.valor || 0);
+        });
+      }
+      if (incF) {
+        state.fazenda.filter(f => finMesDe(f.data || f.created_at) === mes).forEach(f => {
+          const v = Number(f.valor || 0);
+          if (/sal|ração|racao|proteinado|vacina|remédio|remedio|vermífugo|vermifugo/i.test(f.descricao || '')) b[3].valor += v;
+          else b[4].valor += v;
+        });
+        manuais.filter(x => x.empresa === 'Fazenda TC').forEach(x => {
+          const i = FIN_CATS_CUSTO.indexOf(x.categoria);
+          if (i >= 0) b[i].valor += Number(x.valor || 0); else b[4].valor += Number(x.valor || 0);
+        });
+        b[4].valor += state.trabalhosHora.filter(t => t.uso_interno && finMesDe(t.data) === mes).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+      }
+      return b;
+    }
+
+    function finExtrato(mes, empresa) {
+      const incN = empresa !== 'Fazenda TC', incF = empresa !== 'NexLoc';
+      const itens = [];
+      const fotoDe = (desc) => { const m = String(desc || '').match(/Foto:\s*(\S+)/); return m ? m[1] : ''; };
+      if (incN) {
+        state.contratos.filter(c => c.status !== 'Encerrado').forEach(c => itens.push({ data: finDataDe(c.created_at) || mes + '-01', tipo: 'entrada', empresa: 'NexLoc', desc: `Aluguel mensal — ${c.cliente}${c.obra ? ' • ' + c.obra : ''} (${nomeMaquina(c.maquina_id)})`, valor: Number(c.valor_mensal || 0), foto: '' }));
+        state.trabalhosHora.filter(t => !t.uso_interno && finMesDe(t.data) === mes).forEach(t => itens.push({ data: finDataDe(t.data), tipo: 'entrada', empresa: 'NexLoc', desc: `Por hora — ${t.cliente} (${nomeMaquina(t.maquina_id)} • ${((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0))).toFixed(1)}h)`, valor: (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), foto: '' }));
+        state.guinchos.filter(g => finMesDe(g.data_hora) === mes).forEach(g => itens.push({ data: finDataDe(g.data_hora), tipo: 'entrada', empresa: 'NexLoc', desc: `Guincho — ${g.origem} → ${g.destino} (${nomeMaquina(g.maquina_id)})`, valor: Number(g.valor || 0), foto: '' }));
+        state.custos.filter(c => finMesDe(c.created_at) === mes).forEach(c => itens.push({ data: finDataDe(c.created_at), tipo: 'saida', empresa: 'NexLoc', desc: `Custo frota — ${nomeMaquina(c.maquina_id)} • ${c.categoria} — ${String(c.descricao || '').split(' | ')[0]}`, valor: Number(c.valor || 0), foto: fotoDe(c.descricao) }));
+      }
+      if (incF) {
+        state.fazenda.filter(f => finMesDe(f.data || f.created_at) === mes).forEach(f => itens.push({ data: finDataDe(f.data || f.created_at), tipo: 'saida', empresa: 'Fazenda TC', desc: String(f.descricao || '').split(' | ')[0], valor: Number(f.valor || 0), foto: fotoDe(f.descricao) }));
+        state.trabalhosHora.filter(t => t.uso_interno && finMesDe(t.data) === mes).forEach(t => itens.push({ data: finDataDe(t.data), tipo: 'saida', empresa: 'Fazenda TC', desc: `Horas máquina — uso interno (${nomeMaquina(t.maquina_id)} • ${((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0))).toFixed(1)}h)`, valor: (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), foto: '' }));
+      }
+      lerFinManuais().filter(x => finMesDe(x.data) === mes && (empresa === 'ambas' || x.empresa === empresa)).forEach(x => itens.push({ data: x.data, tipo: x.tipo === 'receita' ? 'entrada' : 'saida', empresa: x.empresa, desc: `Manual — ${x.categoria}${x.vinculo ? ' • ' + x.vinculo : ''}${x.obs ? ' — ' + x.obs : ''}`, valor: Number(x.valor || 0), foto: x.foto || '' }));
+      return itens.sort((a, b) => String(b.data).localeCompare(String(a.data)));
+    }
+
+    function renderizarFinanceiro() {
+      const mes = window._finMes, empresa = window._finEmpresa;
+      const [aa, mm] = mes.split('-');
+      const labelMes = document.getElementById('fin-mes-label');
+      if (labelMes) labelMes.textContent = `${FIN_MESES[Number(mm) - 1]} ${aa}`;
+      ['ambas', 'nexloc', 'fazenda'].forEach(k => {
+        const b = document.getElementById('fin-f-' + k);
+        const val = k === 'ambas' ? 'ambas' : k === 'nexloc' ? 'NexLoc' : 'Fazenda TC';
+        if (b) b.className = 'px-3 py-1.5 rounded-xl text-xs font-bold ' + (empresa === val ? 'bg-green-700 text-white' : 'bg-white border');
+      });
+      const d = finDados(mes, empresa);
+      const lucro = d.receitaTotal - d.custoTotal;
+      const margem = d.receitaTotal > 0 ? lucro / d.receitaTotal * 100 : 0;
+      const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setTxt('fin-receita', formatarMoeda(d.receitaTotal));
+      setTxt('fin-receita-det', `Mensal ${formatarMoeda(d.rec.mensal)} • Hora ${formatarMoeda(d.rec.horas)} • Guincho ${formatarMoeda(d.rec.guincho)}${d.recFazenda ? ' • Fazenda ' + formatarMoeda(d.recFazenda) : ''}`);
+      setTxt('fin-custos', formatarMoeda(d.custoTotal));
+      setTxt('fin-custos-det', `Frota ${formatarMoeda(d.cus.frota)} • Fazenda ${formatarMoeda(d.cus.fazenda + d.cus.horasInt)} • Estoque baixado ${formatarMoeda(d.cus.estoque)}`);
+      const elLucro = document.getElementById('fin-lucro');
+      if (elLucro) { elLucro.textContent = formatarMoeda(lucro); elLucro.className = 'font-extrabold text-base ' + (lucro >= 0 ? 'text-green-700' : 'text-red-600'); }
+      const elMargem = document.getElementById('fin-margem');
+      if (elMargem) { elMargem.textContent = `Margem ${margem.toFixed(1)}%`; elMargem.className = 'text-[10px] font-bold ' + (lucro >= 0 ? 'text-green-700' : 'text-red-600'); }
+      const elLN = document.getElementById('fin-lucro-nexloc');
+      if (elLN) { elLN.textContent = formatarMoeda(d.lucroNexloc); elLN.className = 'font-extrabold text-base ' + (d.lucroNexloc >= 0 ? 'text-green-700' : 'text-red-600'); }
+      setTxt('fin-lucro-nexloc-det', `Receita ${formatarMoeda(d.recNexloc)} − Custos ${formatarMoeda(d.cusNexloc)}`);
+      const elLF = document.getElementById('fin-lucro-fazenda');
+      if (elLF) { elLF.textContent = formatarMoeda(d.lucroFazenda); elLF.className = 'font-extrabold text-base ' + (d.lucroFazenda >= 0 ? 'text-green-700' : 'text-red-600'); }
+      setTxt('fin-lucro-fazenda-det', `Receitas ${formatarMoeda(d.recFazenda)} − Custos ${formatarMoeda(d.cusFazenda)}`);
+
+      // Gráfico 1 — evolução 6 meses
+      const elEv = document.getElementById('fin-graf-evolucao');
+      if (elEv) {
+        const mesesEv = [];
+        for (let i = 5; i >= 0; i--) {
+          const dt = new Date(Number(aa), Number(mm) - 1 - i, 1);
+          const k = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          const dd = finDados(k, empresa);
+          mesesEv.push({ rotulo: FIN_MESES[dt.getMonth()].slice(0, 3), rec: dd.receitaTotal, cus: dd.custoTotal, luc: dd.receitaTotal - dd.custoTotal });
+        }
+        const maxV = Math.max(1, ...mesesEv.flatMap(x => [x.rec, x.cus, Math.max(0, x.luc)]));
+        elEv.innerHTML = `<div class="flex items-end gap-2 min-w-[420px] h-44">` + mesesEv.map(x => {
+          const h = v => Math.max(2, Math.round(Math.max(0, v) / maxV * 110));
+          return `<div class="flex-1 flex flex-col items-center justify-end h-full">
+            <div class="flex items-end gap-1 h-[120px]">
+              <div title="Receita ${formatarMoeda(x.rec)}" class="w-3.5 rounded-t bg-green-600" style="height:${h(x.rec)}px"></div>
+              <div title="Custos ${formatarMoeda(x.cus)}" class="w-3.5 rounded-t bg-red-500" style="height:${h(x.cus)}px"></div>
+              <div title="Lucro ${formatarMoeda(x.luc)}" class="w-3.5 rounded-t ${x.luc >= 0 ? 'bg-blue-600' : 'bg-orange-500'}" style="height:${h(x.luc)}px"></div>
+            </div>
+            <span class="text-[11px] font-bold mt-1">${x.rotulo}</span>
+            <span class="text-[10px] ${x.luc >= 0 ? 'text-green-700' : 'text-red-600'} font-bold">${formatarMoeda(x.luc)}</span>
+          </div>`;
+        }).join('') + `</div>
+        <div class="flex gap-3 text-[11px] font-bold text-gray-600 mt-1"><span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-green-600"></span> Receita</span><span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-red-500"></span> Custos</span><span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-blue-600"></span> Lucro</span></div>`;
+      }
+
+      // Gráfico 2 — donut de gastos do mês
+      const elDonut = document.getElementById('fin-graf-donut');
+      if (elDonut) {
+        const buckets = finBaldeGastos(mes, empresa);
+        const total = buckets.reduce((a, b) => a + b.valor, 0);
+        if (!total) {
+          elDonut.innerHTML = '<p class="text-sm text-gray-500">Sem gastos neste mês.</p>';
+        } else {
+          const C = 2 * Math.PI * 48;
+          let off = 0;
+          const segs = buckets.filter(b => b.valor > 0).map(b => {
+            const len = b.valor / total * C;
+            const s = `<circle cx="60" cy="60" r="48" fill="none" stroke="${b.cor}" stroke-width="22" stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" />`;
+            off += len;
+            return s;
+          }).join('');
+          elDonut.innerHTML = `<div class="flex items-center gap-4 flex-wrap justify-center">
+            <svg width="130" height="130" viewBox="0 0 120 120" class="shrink-0"><g transform="rotate(-90 60 60)">${segs}</g>
+            <text x="60" y="56" text-anchor="middle" font-size="13" font-weight="800" fill="#111827">${formatarMoeda(total)}</text>
+            <text x="60" y="72" text-anchor="middle" font-size="10" fill="#6b7280">gastos no mês</text></svg>
+            <div class="space-y-1 text-xs min-w-[180px]">` + buckets.map(b => `<div class="flex justify-between gap-3"><span><span class="inline-block w-2.5 h-2.5 rounded-sm" style="background:${b.cor}"></span> ${b.nome}</span><b>${formatarMoeda(b.valor)} • ${total ? (b.valor / total * 100).toFixed(0) : 0}%</b></div>`).join('') + `</div></div>`;
+        }
+      }
+
+      // Gráfico 3 — lucro por máquina / frente
+      const elMaq = document.getElementById('fin-graf-maquinas');
+      if (elMaq) {
+        const linhas = [];
+        const manuais = lerFinManuais().filter(x => finMesDe(x.data) === mes);
+        state.maquinas.forEach(m => {
+          let rec = 0, cus = 0;
+          if (empresa !== 'Fazenda TC') {
+            rec += state.trabalhosHora.filter(t => !t.uso_interno && t.maquina_id === m.id && finMesDe(t.data) === mes).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+            rec += state.guinchos.filter(g => g.maquina_id === m.id && finMesDe(g.data_hora) === mes).reduce((a, g) => a + Number(g.valor || 0), 0);
+            rec += state.contratos.filter(c => c.maquina_id === m.id && c.status !== 'Encerrado').reduce((a, c) => a + Number(c.valor_mensal || 0), 0);
+            cus += state.custos.filter(c => c.maquina_id === m.id && finMesDe(c.created_at) === mes).reduce((a, c) => a + Number(c.valor || 0), 0);
+            cus += manuais.filter(x => x.tipo === 'custo' && x.empresa === 'NexLoc' && x.vinculoId === m.id).reduce((a, x) => a + Number(x.valor || 0), 0);
+            rec += manuais.filter(x => x.tipo === 'receita' && x.empresa === 'NexLoc' && x.vinculoId === m.id).reduce((a, x) => a + Number(x.valor || 0), 0);
+          }
+          if (rec > 0 || cus > 0) linhas.push({ nome: `${m.codigo || ''} ${m.marca_modelo || ''}`.trim(), rec, cus });
+        });
+        if (empresa !== 'NexLoc') {
+          const dF = finDados(mes, 'Fazenda TC');
+          if (dF.recFazenda > 0 || dF.cusFazenda > 0) linhas.push({ nome: '🐂 Fazenda TC', rec: dF.recFazenda, cus: dF.cusFazenda });
+        }
+        if (empresa !== 'Fazenda TC') {
+          const recG = state.guinchos.filter(g => finMesDe(g.data_hora) === mes).reduce((a, g) => a + Number(g.valor || 0), 0);
+          if (recG > 0) linhas.push({ nome: '🚛 Guincho (fretes)', rec: recG, cus: 0 });
+        }
+        const maxV = Math.max(1, ...linhas.flatMap(l => [l.rec, l.cus]));
+        elMaq.innerHTML = linhas.length ? linhas.map(l => {
+          const luc = l.rec - l.cus;
+          return `<div>
+            <div class="flex justify-between text-xs font-bold"><span>${l.nome}</span><span class="${luc >= 0 ? 'text-green-700' : 'text-red-600'}">Lucro ${formatarMoeda(luc)}</span></div>
+            <div class="space-y-1 mt-1">
+              <div class="flex items-center gap-2 text-[11px]"><span class="w-14 text-gray-500">Receita</span><div class="flex-1 h-3.5 bg-gray-100 rounded-full overflow-hidden"><div class="h-full bg-green-600 rounded-full" style="width:${Math.round(l.rec / maxV * 100)}%"></div></div><b class="w-20 text-right">${formatarMoeda(l.rec)}</b></div>
+              <div class="flex items-center gap-2 text-[11px]"><span class="w-14 text-gray-500">Custo</span><div class="flex-1 h-3.5 bg-gray-100 rounded-full overflow-hidden"><div class="h-full bg-red-500 rounded-full" style="width:${Math.round(l.cus / maxV * 100)}%"></div></div><b class="w-20 text-right">${formatarMoeda(l.cus)}</b></div>
+            </div>
+          </div>`;
+        }).join('') : '<p class="text-sm text-gray-500">Sem receita ou custo por máquina neste mês.</p>';
+      }
+
+      // Extrato
+      const elEx = document.getElementById('fin-extrato');
+      if (elEx) {
+        ['todos', 'entradas', 'saidas'].forEach(k => {
+          const b = document.getElementById('fin-ex-' + k);
+          if (b) b.className = 'px-3 py-1.5 rounded-xl text-xs font-bold ' + (window._finExtrato === k ? 'bg-green-700 text-white' : 'bg-white border');
+        });
+        let itens = finExtrato(mes, empresa);
+        if (window._finExtrato === 'entradas') itens = itens.filter(i => i.tipo === 'entrada');
+        if (window._finExtrato === 'saidas') itens = itens.filter(i => i.tipo === 'saida');
+        if (!itens.length) { elEx.innerHTML = '<p class="text-sm text-gray-500">Sem lançamentos neste mês.</p>'; return; }
+        let html = '', ultimaData = '';
+        itens.forEach(i => {
+          const rotulo = i.data ? new Date(i.data + 'T12:00:00').toLocaleDateString('pt-BR') : '';
+          if (i.data !== ultimaData) { html += `<p class="text-xs font-extrabold text-gray-500 pt-2">${rotulo}</p>`; ultimaData = i.data; }
+          html += `<div class="bg-white border rounded-xl px-3 py-2 flex justify-between items-center gap-2 text-sm">
+            <div class="min-w-0"><p class="font-bold truncate">${i.tipo === 'entrada' ? '⬆️' : '⬇️'} ${i.desc}</p><p class="text-xs text-gray-500">${i.empresa}</p>${i.foto ? `<button onclick="abrirComprovanteFin('${i.foto}')" class="text-xs font-bold text-blue-700">📎 Ver comprovante</button>` : ''}</div>
+            <p class="font-extrabold whitespace-nowrap ${i.tipo === 'entrada' ? 'text-green-700' : 'text-red-600'}">${i.tipo === 'entrada' ? '+' : '−'} ${formatarMoeda(i.valor)}</p>
+          </div>`;
+        });
+        elEx.innerHTML = html;
+      }
+    }
+
+    function mudarMesFin(delta) {
+      const [a, m] = window._finMes.split('-').map(Number);
+      const d = new Date(a, m - 1 + delta, 1);
+      window._finMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      renderizarFinanceiro();
+    }
+    function mudarMesFinHoje() { window._finMes = mesAtualStr(); renderizarFinanceiro(); }
+    function setFiltroFinEmpresa(e) { window._finEmpresa = e; renderizarFinanceiro(); }
+    function setFiltroFinExtrato(f) { window._finExtrato = f; renderizarFinanceiro(); }
+
+    async function abrirComprovanteFin(caminho) {
+      const url = await obterUrlAssinada(caminho);
+      if (url) window.open(url, '_blank'); else alert('Não consegui abrir o comprovante.');
+    }
+
+    function abrirModalFinLanc(tipo) {
+      document.getElementById('fin-lanc-tipo').value = tipo;
+      document.getElementById('fin-lanc-titulo').textContent = tipo === 'receita' ? '💰 Lançar Receita' : '📉 Lançar Custo / Despesa';
+      document.getElementById('fin-lanc-data').value = new Date().toISOString().slice(0, 10);
+      const cats = tipo === 'receita' ? FIN_CATS_RECEITA : FIN_CATS_CUSTO;
+      document.getElementById('fin-lanc-cat').innerHTML = cats.map(c => `<option>${c}</option>`).join('');
+      document.getElementById('fin-lanc-vinc').innerHTML = '<option value="">Geral / sem vínculo</option>' +
+        state.maquinas.map(m => `<option value="maq:${m.id}">${m.codigo} — ${m.marca_modelo || ''}</option>`).join('') +
+        state.lotes.map(l => `<option value="lote:${l.id}">Lote ${l.nome || ''}</option>`).join('');
+      document.getElementById('modal-fin-lanc').classList.remove('hidden');
+    }
+
+    document.getElementById('form-fin-lanc').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tipo = document.getElementById('fin-lanc-tipo').value;
+      const data = document.getElementById('fin-lanc-data').value || new Date().toISOString().slice(0, 10);
+      const empresa = document.getElementById('fin-lanc-empresa').value;
+      const categoria = document.getElementById('fin-lanc-cat').value;
+      const vincVal = document.getElementById('fin-lanc-vinc').value;
+      const vincLabel = document.getElementById('fin-lanc-vinc').selectedOptions[0]?.textContent || '';
+      const valor = Number(document.getElementById('fin-lanc-valor').value);
+      const status = document.getElementById('fin-lanc-status').value;
+      const obs = document.getElementById('fin-lanc-obs').value.trim();
+      const file = document.getElementById('fin-lanc-foto').files?.[0];
+      if (!valor || valor <= 0) return alert('Informe um valor maior que zero.');
+      let fotoPath = '';
+      if (file) {
+        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+        fotoPath = `financeiro/comprovante_${Date.now()}.${ext}`;
+        const { error } = await db.storage.from('fotos').upload(fotoPath, file, { upsert: true });
+        if (error) return alert('Erro ao subir o comprovante: ' + error.message);
+      }
+      const partes = vincVal.split(':');
+      const vincTipo = partes[0], vincId = partes.slice(1).join(':');
+      const descBase = `Manual — ${categoria}${vincVal ? ' • ' + vincLabel : ''}${obs ? ' — ' + obs : ''}`;
+      const descFoto = fotoPath ? ` | Foto: ${fotoPath}` : '';
+      try {
+        if (tipo === 'custo' && empresa === 'NexLoc' && vincTipo === 'maq') {
+          const { error } = await db.from('custos').insert({ maquina_id: vincId, categoria: MAP_CUSTO_SUPABASE[categoria] || 'gerais', valor, descricao: descBase + descFoto, autor: getAutor() });
+          if (error) throw new Error(error.message);
+        } else if (tipo === 'custo' && empresa === 'Fazenda TC') {
+          const { error } = await db.from('fazenda_lancamentos').insert({ descricao: descBase + descFoto, valor, status, data, autor: getAutor(), ...(vincTipo === 'lote' ? { lote_id: vincId } : {}) });
+          if (error) throw new Error(error.message);
+        } else {
+          const lista = lerFinManuais();
+          lista.push({ id: 'fin_' + Date.now().toString(36), data, empresa, tipo, categoria, vinculo: vincVal ? vincLabel : '', vinculoId: vincId || '', valor, status, obs, foto: fotoPath });
+          salvarFinManuais(lista);
+        }
+      } catch (err) {
+        return alert('Erro ao salvar lançamento: ' + err.message);
+      }
+      await registrarAtividade('Financeiro', `Lançou ${tipo === 'receita' ? 'receita' : 'custo'} ${formatarMoeda(valor)} (${empresa} — ${categoria})`);
+      fecharModal('modal-fin-lanc');
+      document.getElementById('form-fin-lanc').reset();
+      await carregarTudo();
+      alert('✅ Lançamento salvo!');
+    });
+
+    function exportarResumoFinWhats() {
+      const mes = window._finMes, empresa = window._finEmpresa;
+      const [a, m] = mes.split('-');
+      const d = finDados(mes, empresa);
+      const lucro = d.receitaTotal - d.custoTotal;
+      const margem = d.receitaTotal > 0 ? lucro / d.receitaTotal * 100 : 0;
+      const b = finBaldeGastos(mes, empresa);
+      const msg = `📊 Resumo Financeiro — ${FIN_MESES[Number(m) - 1]} ${a}\nNexLoc & Fazenda TC (${empresa === 'ambas' ? 'Ambas as empresas' : empresa})\n\n💰 Receita Total: ${formatarMoeda(d.receitaTotal)}\n• Aluguel mensal: ${formatarMoeda(d.rec.mensal)}\n• Por hora: ${formatarMoeda(d.rec.horas)}\n• Guincho: ${formatarMoeda(d.rec.guincho)}${d.recFazenda ? `\n• Fazenda TC: ${formatarMoeda(d.recFazenda)}` : ''}\n\n📉 Custos & Despesas: ${formatarMoeda(d.custoTotal)}\n${b.filter(x => x.valor > 0).map(x => `• ${x.nome}: ${formatarMoeda(x.valor)}`).join('\n')}\n\n✅ Lucro Líquido: ${formatarMoeda(lucro)} (margem ${margem.toFixed(1)}%)\n🚜 Lucro NexLoc: ${formatarMoeda(d.lucroNexloc)}\n🐂 Resultado Fazenda TC: ${formatarMoeda(d.lucroFazenda)}\n\nNexLoc — (68) 99252-2775 / (68) 98107-5100`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    }
 
     function fecharModal(id) {
       document.getElementById(id).classList.add('hidden');
