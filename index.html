@@ -181,6 +181,7 @@
           <button onclick="abrirModalGuincho()" class="bg-amber-500 text-gray-900 font-bold px-4 py-2 rounded-xl text-sm shadow">+ Frete Guincho</button>
           <button onclick="abrirModalAgenda()" class="bg-blue-600 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Agendar Mecânico / Guincho</button>
           <button onclick="abrirModalContrato()" class="bg-purple-600 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Contrato Mensal</button>
+          <button id="btn-estoque-nexloc" onclick="irParaEstoqueNexLoc()" class="bg-teal-600 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">📦 Estoque NexLoc — insumos e peças</button>
         </div>
         <div class="card p-4">
           <h2 class="font-bold text-base text-gray-800 mb-3">⏱️ Trabalhos por Hora</h2>
@@ -255,6 +256,7 @@
           <button onclick="mudarSubFazenda('lancamentos')" id="sub-btn-lancamentos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Despesas & Serviços</button>
           <button onclick="mudarSubFazenda('implementos')" id="sub-btn-implementos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Implementos (Fotos)</button>
           <button onclick="mudarSubFazenda('lotes')" id="sub-btn-lotes" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Lotes de Campo</button>
+          <button onclick="mudarSubFazenda('estoque')" id="sub-btn-estoque" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">📦 Estoque</button>
         </div>
 
         <!-- Sub-aba Lançamentos Fazenda -->
@@ -282,6 +284,41 @@
             <button onclick="abrirModalLote()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Lote</button>
           </div>
           <div id="lista-lotes" class="space-y-2"></div>
+        </div>
+
+        <!-- Sub-aba Estoque -->
+        <div id="sub-fazenda-estoque" class="hidden space-y-3">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="card p-3 text-center"><p class="text-[11px] font-bold text-gray-500">💰 Valor em Estoque</p><p id="est-kpi-valor" class="font-extrabold text-base text-green-700">R$ 0,00</p></div>
+            <div class="card p-3 text-center"><p class="text-[11px] font-bold text-gray-500">⚠️ Alertas de Reposição</p><p id="est-kpi-alertas" class="font-extrabold text-base text-red-600">0 itens</p></div>
+            <div class="card p-3 text-center"><p class="text-[11px] font-bold text-gray-500">📉 Consumo no Mês</p><p id="est-kpi-consumo" class="font-extrabold text-base text-gray-800">R$ 0,00</p></div>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center">
+            <button onclick="setFiltroEstoqueEmpresa('todos')" id="est-f-todos" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-green-700 text-white">Todos</button>
+            <button onclick="setFiltroEstoqueEmpresa('Fazenda TC')" id="est-f-fazenda" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border">Fazenda TC</button>
+            <button onclick="setFiltroEstoqueEmpresa('NexLoc')" id="est-f-nexloc" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border">NexLoc</button>
+            <select id="est-filtro-cat" onchange="setFiltroEstoqueCat(this.value)" class="flex-1 min-w-[150px] p-2 border rounded-xl text-xs font-bold">
+              <option value="todas">Todas as categorias</option>
+              <option value="nutricao">Nutrição & Ração</option>
+              <option value="sanidade">Sanidade & Pasto</option>
+              <option value="combustivel">Combustível, Óleo & Peças</option>
+              <option value="material">Material de Trabalho & Ferramentas</option>
+            </select>
+            <button onclick="abrirModalEntradaEstoque()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Nova Entrada (Compra)</button>
+          </div>
+          <div id="lista-estoque" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          <div class="card p-3 space-y-2">
+            <div class="flex justify-between items-center flex-wrap gap-2">
+              <h3 class="font-bold text-gray-800">📜 Histórico de Movimentações</h3>
+              <button id="btn-lista-compras" onclick="enviarListaComprasEstoque()" class="bg-green-600 text-white font-bold px-3 py-2 rounded-xl text-xs">📲 Enviar lista de compras (WhatsApp)</button>
+            </div>
+            <div class="flex items-center justify-between bg-gray-50 border rounded-xl px-3 py-1.5">
+              <button onclick="mudarMesEstoque(-1)" class="font-extrabold text-lg px-2">‹</button>
+              <span id="est-mes-label" class="font-bold text-sm">Dezembro 2026</span>
+              <button onclick="mudarMesEstoque(1)" class="font-extrabold text-lg px-2">›</button>
+            </div>
+            <div id="lista-estoque-hist" class="space-y-2"></div>
+          </div>
         </div>
 
         <!-- Sub-aba Gado -->
@@ -1088,6 +1125,50 @@
     </div>
   </div>
 
+  <div id="modal-estoque-entrada" class="hidden fixed inset-0 bg-black/60 z-50 flex justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 m-auto">
+      <h3 class="font-extrabold text-lg">📦 Nova Entrada (Compra) — Estoque</h3>
+      <form id="form-estoque-entrada" class="space-y-3">
+        <input type="hidden" id="est-ent-item-id">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-gray-600">Data *</label><input id="est-ent-data" type="date" class="w-full p-2.5 border rounded-xl text-sm" required></div>
+          <div><label class="block text-xs font-bold text-gray-600">Empresa *</label><select id="est-ent-empresa" class="w-full p-2.5 border rounded-xl text-sm"><option>Fazenda TC</option><option>NexLoc</option></select></div>
+        </div>
+        <div><label class="block text-xs font-bold text-gray-600">Categoria *</label><select id="est-ent-cat" onchange="toggleRespEstoque()" class="w-full p-2.5 border rounded-xl text-sm"><option value="nutricao">Nutrição & Ração</option><option value="sanidade">Sanidade & Pasto</option><option value="combustivel">Combustível, Óleo & Peças</option><option value="material">Material de Trabalho & Ferramentas</option></select></div>
+        <div><label class="block text-xs font-bold text-gray-600">Nome do Item *</label><input id="est-ent-nome" list="est-nomes-existentes" placeholder="Ex.: Sal mineral, Diesel, Arame farpado" class="w-full p-2.5 border rounded-xl text-sm" required><datalist id="est-nomes-existentes"></datalist><p class="text-[11px] text-gray-400">Escolha um item existente para somar no saldo, ou digite um novo.</p></div>
+        <div class="grid grid-cols-3 gap-3">
+          <div><label class="block text-xs font-bold text-gray-600">Quantidade *</label><input id="est-ent-qtd" type="number" step="0.01" min="0" placeholder="0" class="w-full p-2.5 border rounded-xl text-sm" required></div>
+          <div><label class="block text-xs font-bold text-gray-600">Unidade *</label><select id="est-ent-un" class="w-full p-2.5 border rounded-xl text-sm"><option>sacos</option><option>kg</option><option>litros</option><option>rolos</option><option>un</option><option>doses</option><option>frascos</option></select></div>
+          <div><label class="block text-xs font-bold text-gray-600">Estoque Mínimo</label><input id="est-ent-min" type="number" step="0.01" min="0" placeholder="0" class="w-full p-2.5 border rounded-xl text-sm"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-gray-600">Valor Total (R$)</label><input id="est-ent-vtotal" type="number" step="0.01" min="0" placeholder="0,00" class="w-full p-2.5 border rounded-xl text-sm"></div>
+          <div><label class="block text-xs font-bold text-gray-600">ou Valor Unitário (R$)</label><input id="est-ent-vunit" type="number" step="0.01" min="0" placeholder="0,00" class="w-full p-2.5 border rounded-xl text-sm"></div>
+        </div>
+        <div id="est-ent-resp-wrap" style="display:none"><label class="block text-xs font-bold text-gray-600">Responsável (ferramenta/material)</label><input id="est-ent-resp" placeholder="Quem está com o material?" class="w-full p-2.5 border rounded-xl text-sm"></div>
+        <div><label class="block text-xs font-bold text-gray-600">Observação</label><textarea id="est-ent-obs" rows="2" placeholder="Ex.: comprado na Agropecuária X" class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
+        <div class="flex gap-2"><button type="button" onclick="fecharModal('modal-estoque-entrada')" class="flex-1 bg-gray-200 font-bold py-2.5 rounded-xl text-sm">Cancelar</button><button type="submit" class="flex-1 bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm">Salvar Entrada</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-estoque-baixa" class="hidden fixed inset-0 bg-black/60 z-50 flex justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 m-auto">
+      <h3 class="font-extrabold text-lg">⬇️ Dar Baixa / Uso — Estoque</h3>
+      <p id="est-bx-nome" class="text-sm font-bold text-gray-700"></p>
+      <form id="form-estoque-baixa" class="space-y-3">
+        <input type="hidden" id="est-bx-item-id">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-gray-600">Data *</label><input id="est-bx-data" type="date" class="w-full p-2.5 border rounded-xl text-sm" required></div>
+          <div><label class="block text-xs font-bold text-gray-600">Quantidade retirada *</label><input id="est-bx-qtd" type="number" step="0.01" min="0" placeholder="0" class="w-full p-2.5 border rounded-xl text-sm" required></div>
+        </div>
+        <div><label class="block text-xs font-bold text-gray-600">Destino *</label><select id="est-bx-destino" class="w-full p-2.5 border rounded-xl text-sm"></select><p class="text-[11px] text-gray-400">O valor consumido (quantidade × custo unitário) é lançado automaticamente no custo da máquina ou da Fazenda TC.</p></div>
+        <div><label class="block text-xs font-bold text-gray-600">Observação</label><textarea id="est-bx-obs" rows="2" placeholder="Ex.: suplementação do lote 3" class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
+        <div class="flex gap-2"><button type="button" onclick="fecharModal('modal-estoque-baixa')" class="flex-1 bg-gray-200 font-bold py-2.5 rounded-xl text-sm">Cancelar</button><button type="submit" class="flex-1 bg-red-600 text-white font-bold py-2.5 rounded-xl text-sm">Confirmar Baixa</button></div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // CONFIGURAÇÃO DO SUPABASE (BANCO ORIGINAL DO PROJETO NEXLOC & FAZENDA TC)
@@ -1298,6 +1379,8 @@
       const ehOperador = getPerfil() === 'Operador';
       document.getElementById('nav-financeiro').style.display = ehOperador ? 'none' : '';
       document.getElementById('nav-fazenda').style.display = ehOperador ? 'none' : '';
+      const btnEstNexloc = document.getElementById('btn-estoque-nexloc');
+      if (btnEstNexloc) btnEstNexloc.style.display = ehOperador ? 'none' : '';
 
       carregarUsuarios().then(renderizarUsuarios);
       carregarTudo();
@@ -1307,7 +1390,7 @@
         const permitidas = getPerfil() === 'Operador' ? ['painel', 'maquinas', 'servicos'] : ['painel', 'maquinas', 'servicos', 'financeiro', 'fazenda', 'atualizacoes'];
         if (abaSalva && permitidas.includes(abaSalva) && abaSalva !== 'painel') mudarAba(abaSalva);
         const subSalvo = localStorage.getItem('nexloc_sub_fazenda');
-        if (subSalvo && ['lancamentos', 'implementos', 'lotes', 'gado'].includes(subSalvo)) mudarSubFazenda(subSalvo);
+        if (subSalvo && ['lancamentos', 'implementos', 'lotes', 'gado', 'estoque'].includes(subSalvo)) mudarSubFazenda(subSalvo);
       } catch (e) {}
       assinarRealtime();
       setInterval(() => carregarTudo(false), 20000); // Sondagem de reforço a cada 20s
@@ -3312,13 +3395,267 @@
 
     function mudarSubFazenda(sub) {
       try { localStorage.setItem('nexloc_sub_fazenda', sub); } catch (e) {}
-      ['lancamentos', 'implementos', 'lotes', 'gado'].forEach(s => {
+      ['lancamentos', 'implementos', 'lotes', 'gado', 'estoque'].forEach(s => {
         document.getElementById(`sub-fazenda-${s}`).classList.add('hidden');
         document.getElementById(`sub-btn-${s}`).className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white border';
       });
       document.getElementById(`sub-fazenda-${sub}`).classList.remove('hidden');
       document.getElementById(`sub-btn-${sub}`).className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white';
+      if (sub === 'estoque') renderizarEstoque();
     }
+
+    // =========================================================================
+    // ESTOQUE (MATERIAL DE TRABALHO, PEÇAS & RAÇÃO) — persistência local
+    // =========================================================================
+    const EST_CATS = {
+      nutricao: 'Nutrição & Ração',
+      sanidade: 'Sanidade & Pasto',
+      combustivel: 'Combustível, Óleo & Peças',
+      material: 'Material de Trabalho & Ferramentas'
+    };
+    window._estEmpresa = window._estEmpresa || 'todos';
+    window._estCat = window._estCat || 'todas';
+    window._estMes = window._estMes || mesAtualStr();
+
+    function lerEstoque() { try { return JSON.parse(localStorage.getItem('nexloc_estoque_itens') || '[]'); } catch (e) { return []; } }
+    function salvarEstoque(itens) { localStorage.setItem('nexloc_estoque_itens', JSON.stringify(itens)); }
+    function lerMovsEstoque() { try { return JSON.parse(localStorage.getItem('nexloc_estoque_movs') || '[]'); } catch (e) { return []; } }
+    function salvarMovsEstoque(movs) { localStorage.setItem('nexloc_estoque_movs', JSON.stringify(movs)); }
+
+    function estStatus(item) {
+      if (Number(item.saldo || 0) <= Number(item.minimo || 0)) return { cor: 'red', txt: '🔴 Repor urgente', bg: 'bg-red-100 text-red-800', bar: 'bg-red-500' };
+      if (Number(item.saldo || 0) <= Number(item.minimo || 0) * 1.5) return { cor: 'amber', txt: '🟡 Atenção', bg: 'bg-amber-100 text-amber-800', bar: 'bg-amber-500' };
+      return { cor: 'green', txt: '🟢 OK', bg: 'bg-green-100 text-green-800', bar: 'bg-green-600' };
+    }
+    function estMesLabel() { const [a, m] = window._estMes.split('-'); return new Date(Number(a), Number(m) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); }
+
+    function renderizarEstoque() {
+      const el = document.getElementById('lista-estoque'); if (!el) return;
+      const itens = lerEstoque();
+      const movs = lerMovsEstoque();
+      const mes = mesAtualStr();
+      const valorTotal = itens.reduce((a, i) => a + Number(i.saldo || 0) * Number(i.custoUnit || 0), 0);
+      const alertas = itens.filter(i => Number(i.saldo || 0) <= Number(i.minimo || 0));
+      const consumoMes = movs.filter(mv => mv.tipo === 'saida' && String(mv.data || '').slice(0, 7) === mes).reduce((a, mv) => a + Number(mv.valorTotal || 0), 0);
+      document.getElementById('est-kpi-valor').textContent = formatarMoeda(valorTotal);
+      document.getElementById('est-kpi-alertas').textContent = alertas.length + (alertas.length === 1 ? ' item' : ' itens');
+      document.getElementById('est-kpi-consumo').textContent = formatarMoeda(consumoMes);
+      ['todos', 'Fazenda TC', 'NexLoc'].forEach(e => {
+        const b = document.getElementById('est-f-' + (e === 'todos' ? 'todos' : e === 'Fazenda TC' ? 'fazenda' : 'nexloc'));
+        if (b) b.className = 'px-3 py-1.5 rounded-xl text-xs font-bold ' + (window._estEmpresa === e ? 'bg-green-700 text-white' : 'bg-white border');
+      });
+      const selCat = document.getElementById('est-filtro-cat'); if (selCat) selCat.value = window._estCat;
+      const filtrados = itens.filter(i =>
+        (window._estEmpresa === 'todos' || i.empresa === window._estEmpresa) &&
+        (window._estCat === 'todas' || i.categoria === window._estCat));
+      if (!filtrados.length) {
+        el.innerHTML = '<p class="text-sm text-gray-500 bg-white border rounded-xl p-4">Nenhum item no estoque com estes filtros. Toque em <b>+ Nova Entrada (Compra)</b> para registrar a primeira compra.</p>';
+      } else {
+        el.innerHTML = filtrados.map(i => {
+          const st = estStatus(i);
+          const pct = Number(i.minimo || 0) > 0 ? Math.min(100, Math.round(Number(i.saldo || 0) / Number(i.minimo || 0) * 50)) : 100;
+          const ehMaterial = i.categoria === 'material';
+          const statusAtual = i.status || 'Disponível no Galpão';
+          const statusBtn = (rotulo, valor) => `<button onclick="setStatusEstoque('${i.id}', '${valor}')" class="px-2 py-1 rounded-lg text-[11px] font-bold ${statusAtual === valor ? 'bg-green-700 text-white' : 'bg-gray-100 text-gray-700'}">${rotulo}</button>`;
+          return `<div class="bg-white border rounded-2xl p-3 space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <p class="font-bold text-sm text-gray-800">${i.nome}</p>
+                <p class="text-[11px] text-gray-500">${i.empresa} • ${EST_CATS[i.categoria] || i.categoria}</p>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-1 rounded-lg ${st.bg} whitespace-nowrap">${st.txt}</span>
+            </div>
+            <div class="flex items-end justify-between">
+              <div><p class="text-[11px] text-gray-500">Saldo atual</p><p class="font-extrabold text-xl ${st.cor === 'red' ? 'text-red-700' : 'text-gray-900'}">${Number(i.saldo || 0)} ${i.unidade}</p></div>
+              <div class="text-right"><p class="text-[11px] text-gray-500">Custo unitário</p><p class="font-bold text-sm">${formatarMoeda(Number(i.custoUnit || 0))}/${i.unidade}</p><p class="text-[11px] text-gray-400">Mín: ${Number(i.minimo || 0)} ${i.unidade}</p></div>
+            </div>
+            <div class="h-2 bg-gray-100 rounded-full overflow-hidden"><div class="h-full ${st.bar}" style="width:${pct}%"></div></div>
+            ${ehMaterial ? `<div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-gray-500">Status:</span>
+              ${statusBtn('Galpão', 'Disponível no Galpão')}${statusBtn('Campo', 'Em Campo / Obra')}${statusBtn('Manutenção', 'Em Manutenção')}
+              <input value="${(i.responsavel || '').replace(/"/g, '&quot;')}" onchange="setResponsavelEstoque('${i.id}', this.value)" placeholder="Responsável" class="flex-1 min-w-[110px] p-1.5 border rounded-lg text-[11px]">
+            </div>` : ''}
+            <div class="flex gap-2">
+              <button onclick="abrirModalEntradaEstoque('${i.id}')" class="flex-1 bg-green-700 text-white font-bold py-2 rounded-xl text-xs">+ Entrada</button>
+              <button onclick="abrirModalBaixaEstoque('${i.id}')" class="flex-1 bg-red-600 text-white font-bold py-2 rounded-xl text-xs">− Baixa / Uso</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+      const histEl = document.getElementById('lista-estoque-hist');
+      const labelEl = document.getElementById('est-mes-label');
+      if (labelEl) labelEl.textContent = estMesLabel();
+      const doMes = movs.filter(mv => String(mv.data || '').slice(0, 7) === window._estMes).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+      if (histEl) {
+        histEl.innerHTML = doMes.length ? doMes.map(mv => {
+          const it = itens.find(x => x.id === mv.itemId);
+          const nome = it ? it.nome : (mv.itemNome || 'Item');
+          return `<div class="bg-white border rounded-xl px-3 py-2 flex justify-between items-center gap-2 text-sm">
+            <div><p class="font-bold ${mv.tipo === 'entrada' ? 'text-green-700' : 'text-red-700'}">${mv.tipo === 'entrada' ? '⬆️ Entrada' : '⬇️ Saída'} — ${nome}</p>
+            <p class="text-xs text-gray-500">${mv.data ? new Date(mv.data + 'T12:00:00').toLocaleDateString('pt-BR') : ''} • ${mv.qtd} ${mv.unidade || ''}${mv.destino ? ' → ' + mv.destino : ''}${mv.obs ? ' • ' + mv.obs : ''}</p></div>
+            <p class="font-bold whitespace-nowrap">${formatarMoeda(Number(mv.valorTotal || 0))}</p>
+          </div>`;
+        }).join('') : '<p class="text-sm text-gray-500">Sem movimentações neste mês.</p>';
+      }
+      const btnZap = document.getElementById('btn-lista-compras');
+      if (btnZap) btnZap.style.display = alertas.length ? '' : 'none';
+    }
+
+    function mudarMesEstoque(delta) {
+      const [a, m] = window._estMes.split('-').map(Number);
+      const d = new Date(a, m - 1 + delta, 1);
+      window._estMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      renderizarEstoque();
+    }
+    function setFiltroEstoqueEmpresa(e) { window._estEmpresa = e; renderizarEstoque(); }
+    function setFiltroEstoqueCat(c) { window._estCat = c; renderizarEstoque(); }
+
+    function irParaEstoqueNexLoc() {
+      window._estEmpresa = 'NexLoc'; window._estCat = 'todas';
+      mudarAba('fazenda'); mudarSubFazenda('estoque'); renderizarEstoque();
+    }
+
+    function setStatusEstoque(id, status) {
+      const itens = lerEstoque(); const it = itens.find(x => x.id === id); if (!it) return;
+      it.status = status; salvarEstoque(itens); renderizarEstoque();
+    }
+    function setResponsavelEstoque(id, nome) {
+      const itens = lerEstoque(); const it = itens.find(x => x.id === id); if (!it) return;
+      it.responsavel = nome.trim(); salvarEstoque(itens);
+    }
+
+    function enviarListaComprasEstoque() {
+      const alertas = lerEstoque().filter(i => Number(i.saldo || 0) <= Number(i.minimo || 0));
+      if (!alertas.length) return alert('Nenhum item em alerta no momento.');
+      const linhas = alertas.map(i => `• ${i.nome} (${i.empresa}) — saldo ${Number(i.saldo || 0)} ${i.unidade}, mínimo ${Number(i.minimo || 0)} ${i.unidade}`).join('\n');
+      const msg = `🛒 Lista de compras — Estoque NexLoc & Fazenda TC\n${new Date().toLocaleDateString('pt-BR')}\n\n${linhas}`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+    function abrirModalEntradaEstoque(itemId) {
+      const itens = lerEstoque();
+      const it = itemId ? itens.find(x => x.id === itemId) : null;
+      const hoje = new Date().toISOString().slice(0, 10);
+      document.getElementById('est-ent-data').value = hoje;
+      document.getElementById('est-ent-item-id').value = it ? it.id : '';
+      document.getElementById('est-ent-nome').value = it ? it.nome : '';
+      document.getElementById('est-ent-empresa').value = it ? it.empresa : 'Fazenda TC';
+      document.getElementById('est-ent-cat').value = it ? it.categoria : 'nutricao';
+      document.getElementById('est-ent-qtd').value = '';
+      document.getElementById('est-ent-un').value = it ? it.unidade : 'sacos';
+      document.getElementById('est-ent-vtotal').value = '';
+      document.getElementById('est-ent-vunit').value = it ? Number(it.custoUnit || 0) : '';
+      document.getElementById('est-ent-min').value = it ? Number(it.minimo || 0) : '';
+      document.getElementById('est-ent-obs').value = '';
+      document.getElementById('est-ent-resp').value = it ? (it.responsavel || '') : '';
+      document.getElementById('est-nomes-existentes').innerHTML = itens.map(x => `<option value="${x.nome}">`).join('');
+      toggleRespEstoque();
+      document.getElementById('modal-estoque-entrada').classList.remove('hidden');
+    }
+    function toggleRespEstoque() {
+      const wrap = document.getElementById('est-ent-resp-wrap');
+      if (wrap) wrap.style.display = document.getElementById('est-ent-cat').value === 'material' ? '' : 'none';
+    }
+
+    document.getElementById('form-estoque-entrada').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = document.getElementById('est-ent-data').value || new Date().toISOString().slice(0, 10);
+      const nome = document.getElementById('est-ent-nome').value.trim();
+      const empresa = document.getElementById('est-ent-empresa').value;
+      const categoria = document.getElementById('est-ent-cat').value;
+      const qtd = Number(document.getElementById('est-ent-qtd').value);
+      const unidade = document.getElementById('est-ent-un').value;
+      const vtotal = Number(document.getElementById('est-ent-vtotal').value || 0);
+      const vunitIn = Number(document.getElementById('est-ent-vunit').value || 0);
+      const minimo = Number(document.getElementById('est-ent-min').value || 0);
+      const obs = document.getElementById('est-ent-obs').value.trim();
+      const responsavel = document.getElementById('est-ent-resp').value.trim();
+      if (!nome || !qtd || qtd <= 0) return alert('Informe o nome do item e uma quantidade maior que zero.');
+      const vunit = vtotal > 0 ? vtotal / qtd : vunitIn;
+      const valorTotal = vtotal > 0 ? vtotal : vunit * qtd;
+      const itens = lerEstoque();
+      const idExistente = document.getElementById('est-ent-item-id').value;
+      let it = idExistente ? itens.find(x => x.id === idExistente) : itens.find(x => x.nome.toLowerCase() === nome.toLowerCase() && x.empresa === empresa);
+      if (it) {
+        const saldoAnt = Number(it.saldo || 0), custoAnt = Number(it.custoUnit || 0);
+        it.custoUnit = (saldoAnt * custoAnt + qtd * vunit) / (saldoAnt + qtd);
+        it.saldo = saldoAnt + qtd;
+        it.minimo = minimo || it.minimo;
+        if (categoria === 'material' && responsavel) it.responsavel = responsavel;
+        if (categoria === 'material' && !it.status) it.status = 'Disponível no Galpão';
+      } else {
+        it = { id: 'est_' + Date.now().toString(36), nome, empresa, categoria, unidade, saldo: qtd, custoUnit: vunit, minimo, status: categoria === 'material' ? 'Disponível no Galpão' : '', responsavel };
+        itens.push(it);
+      }
+      salvarEstoque(itens);
+      const movs = lerMovsEstoque();
+      movs.push({ id: 'mv_' + Date.now().toString(36), itemId: it.id, itemNome: it.nome, tipo: 'entrada', data, qtd, unidade, valorUnit: vunit, valorTotal, obs });
+      salvarMovsEstoque(movs);
+      fecharModal('modal-estoque-entrada');
+      document.getElementById('form-estoque-entrada').reset();
+      renderizarEstoque();
+      alert('✅ Entrada registrada no estoque!');
+    });
+
+    function abrirModalBaixaEstoque(itemId) {
+      const it = lerEstoque().find(x => x.id === itemId);
+      if (!it) return;
+      document.getElementById('est-bx-item-id').value = it.id;
+      document.getElementById('est-bx-nome').textContent = `${it.nome} — saldo: ${Number(it.saldo || 0)} ${it.unidade}`;
+      document.getElementById('est-bx-data').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('est-bx-qtd').value = '';
+      document.getElementById('est-bx-obs').value = '';
+      const sel = document.getElementById('est-bx-destino');
+      if (it.empresa === 'NexLoc') {
+        sel.innerHTML = state.maquinas.map(m => `<option value="maq:${m.id}">${m.codigo} — ${m.marca_modelo || ''}</option>`).join('') || '<option value="">Nenhuma máquina cadastrada</option>';
+      } else {
+        sel.innerHTML = '<option value="fazenda:geral">Fazenda TC — Uso geral</option>' + state.lotes.map(l => `<option value="fazenda:${l.id}">${l.nome || 'Lote'}${l.pasto ? ' — ' + l.pasto : ''}</option>`).join('');
+      }
+      document.getElementById('modal-estoque-baixa').classList.remove('hidden');
+    }
+
+    document.getElementById('form-estoque-baixa').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const itens = lerEstoque();
+      const it = itens.find(x => x.id === document.getElementById('est-bx-item-id').value);
+      if (!it) return;
+      const data = document.getElementById('est-bx-data').value || new Date().toISOString().slice(0, 10);
+      const qtd = Number(document.getElementById('est-bx-qtd').value);
+      const destinoVal = document.getElementById('est-bx-destino').value;
+      const obs = document.getElementById('est-bx-obs').value.trim();
+      if (!qtd || qtd <= 0) return alert('Informe a quantidade retirada.');
+      if (qtd > Number(it.saldo || 0)) return alert(`Saldo insuficiente: só há ${Number(it.saldo || 0)} ${it.unidade} de ${it.nome}.`);
+      const valorConsumido = qtd * Number(it.custoUnit || 0);
+      const partes = destinoVal.split(':');
+      const tipoDest = partes[0], destId = partes.slice(1).join(':');
+      let destinoLabel = '';
+      if (tipoDest === 'maq') { const m = state.maquinas.find(x => x.id === destId); destinoLabel = m ? `${m.codigo} — ${m.marca_modelo || ''}` : 'Máquina'; }
+      else if (destId === 'geral') destinoLabel = 'Fazenda TC — Uso geral';
+      else { const l = state.lotes.find(x => String(x.id) === destId); destinoLabel = l ? `Lote ${l.nome || ''}` : 'Fazenda TC'; }
+      it.saldo = Number(it.saldo || 0) - qtd;
+      salvarEstoque(itens);
+      const movs = lerMovsEstoque();
+      movs.push({ id: 'mv_' + Date.now().toString(36), itemId: it.id, itemNome: it.nome, tipo: 'saida', data, qtd, unidade: it.unidade, valorUnit: Number(it.custoUnit || 0), valorTotal: valorConsumido, destino: destinoLabel, obs });
+      salvarMovsEstoque(movs);
+      // Lança o custo operacional no centro de custo correspondente (a compra NÃO é lançada de novo)
+      let custoOk = true;
+      try {
+        if (it.empresa === 'NexLoc' && tipoDest === 'maq') {
+          const catCusto = it.categoria === 'combustivel' ? 'combustivel' : 'gerais';
+          const { error } = await db.from('custos').insert({ maquina_id: destId, categoria: catCusto, valor: valorConsumido, descricao: `Uso de estoque — ${it.nome} (${qtd} ${it.unidade})`, autor: getAutor() });
+          if (error) custoOk = false;
+        } else {
+          const { error } = await db.from('fazenda_lancamentos').insert({ descricao: `Uso de estoque — ${it.nome} (${qtd} ${it.unidade}) → ${destinoLabel}`, valor: valorConsumido, status: 'Pago', autor: getAutor() });
+          if (error) custoOk = false;
+        }
+        if (custoOk) await registrarAtividade('Estoque', `Baixa de ${it.nome} (${qtd} ${it.unidade}) → ${destinoLabel} — ${formatarMoeda(valorConsumido)}`);
+      } catch (err) { custoOk = false; }
+      fecharModal('modal-estoque-baixa');
+      document.getElementById('form-estoque-baixa').reset();
+      renderizarEstoque();
+      await carregarTudo();
+      alert(custoOk ? `✅ Baixa feita! Custo de ${formatarMoeda(valorConsumido)} lançado em ${destinoLabel}.` : '⚠️ Baixa feita no estoque, mas o custo não foi lançado (sem internet?). Lance manualmente em Custos/Fazenda.');
+    });
 
     function fecharModal(id) {
       document.getElementById(id).classList.add('hidden');
