@@ -44,7 +44,8 @@
       <form id="form-login-usuario" class="space-y-4 text-left">
         <div>
           <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Usuário</label>
-          <select id="login-usuario" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base"></select>
+          <input type="text" id="login-usuario" required placeholder="Digite seu nome de usuário"
+            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
         </div>
         <div>
           <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Senha do usuário</label>
@@ -921,59 +922,34 @@
     }
     async function carregarUsuarios() {
       try {
-        const { data } = await db.from('atividades').select('*').eq('area', 'usuarios').order('created_at', { ascending: true });
-        const mapa = {};
-        (data || []).forEach(a => {
-          try { const u = JSON.parse(a.mensagem); if (u.nome) mapa[u.nome.toLowerCase()] = u; } catch (_) {}
-        });
-        state.usuarios = Object.values(mapa);
+        const { data } = await db.from('usuarios_app').select('*').order('nome');
+        state.usuarios = (data || []).filter(u => !u.nome.startsWith('__'));
       } catch (_) { state.usuarios = []; }
       return state.usuarios;
-    }
-    async function salvarUsuarioRegistro(u) {
-      const { error } = await db.from('atividades').insert({ autor: getAutor(), area: 'usuarios', mensagem: JSON.stringify(u) });
-      if (error) throw new Error(error.message);
     }
     function alternarLogin(modo) {
       document.getElementById('form-login-usuario').classList.toggle('hidden', modo !== 'usuario');
       document.getElementById('form-login').classList.toggle('hidden', modo !== 'equipe');
       document.getElementById('btn-modo-usuario').className = 'py-2.5 rounded-xl font-bold text-sm ' + (modo === 'usuario' ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-800');
       document.getElementById('btn-modo-equipe').className = 'py-2.5 rounded-xl font-bold text-sm ' + (modo === 'equipe' ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-800');
-      if (modo === 'usuario') preencherSelectUsuarios();
-    }
-    async function preencherSelectUsuarios() {
-      const sel = document.getElementById('login-usuario');
-      const token = localStorage.getItem('nexloc_equipe_token');
-      if (!token) {
-        sel.innerHTML = '<option value="">Primeiro acesso neste aparelho: entre com a senha da equipe</option>';
-        return;
-      }
-      initSupabaseClient();
-      await carregarUsuarios();
-      const ativos = state.usuarios.filter(u => u.ativo !== false);
-      sel.innerHTML = ativos.length ? ativos.map(u => `<option value="${u.nome}">${u.nome} (${u.perfil || 'Operador'})</option>`).join('') : '<option value="">Nenhum usuário — entre com a senha da equipe e cadastre</option>';
     }
     document.getElementById('form-login-usuario').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const nome = document.getElementById('login-usuario').value;
+      const nome = document.getElementById('login-usuario').value.trim();
       const senha = document.getElementById('login-senha-usuario').value;
       const erroEl = document.getElementById('login-erro-usuario');
       const btn = document.getElementById('btn-entrar-usuario');
       erroEl.classList.add('hidden');
-      if (!nome) { erroEl.textContent = 'Nenhum usuário cadastrado. Entre com a senha da equipe e cadastre usuários na aba Equipe.'; erroEl.classList.remove('hidden'); return; }
       btn.disabled = true; btn.textContent = 'Verificando...';
       try {
         if (!window.supabase) throw new Error('Biblioteca do banco não carregou. Verifique a internet.');
-        const token = localStorage.getItem('nexloc_equipe_token');
-        if (!token) throw new Error('Primeiro acesso neste aparelho: entre com a senha da equipe.');
-        initSupabaseClient();
-        await carregarUsuarios();
-        const u = state.usuarios.find(x => x.nome === nome && x.ativo !== false);
-        if (!u) throw new Error('Usuário não encontrado ou desativado.');
-        const hash = await hashSenha(senha);
-        if (hash !== u.senhaHash) throw new Error('Senha do usuário incorreta.');
-        localStorage.setItem('nexloc_usuario', u.nome);
-        localStorage.setItem('nexloc_perfil', u.perfil || 'Operador');
+        const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const { data, error } = await tempClient.rpc('usuario_entrar', { p_nome: nome, p_senha: senha });
+        if (error || !data) throw new Error('Usuário ou senha incorretos, ou usuário desativado.');
+        localStorage.setItem('nexloc_equipe_token', data.token);
+        localStorage.setItem('nexloc_usuario', data.nome);
+        localStorage.setItem('nexloc_perfil', data.perfil);
+        localStorage.setItem('nexloc_token_expira', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
         iniciarApp();
       } catch (err) {
         erroEl.textContent = 'Erro no acesso: ' + err.message;
@@ -991,7 +967,8 @@
       const maquinasVinculadas = [...document.querySelectorAll('#lista-maquinas-vinculo input:checked')].map(c => c.value);
       if (state.usuarios.some(u => u.nome.toLowerCase() === nome.toLowerCase() && u.ativo !== false)) return alert('Já existe um usuário com esse nome.');
       try {
-        await salvarUsuarioRegistro({ nome, senhaHash: await hashSenha(senha), perfil, maquinas: maquinasVinculadas, ativo: true });
+        const { error: errCriar } = await db.rpc('usuario_criar', { p_nome: nome, p_senha_hash: await hashSenha(senha), p_perfil: perfil, p_maquinas: maquinasVinculadas });
+        if (errCriar) throw new Error(errCriar.message);
         await registrarAtividade('Equipe', `Cadastrou usuário ${nome} (${perfil})`);
         await carregarUsuarios();
         renderizarUsuarios();
@@ -1018,8 +995,8 @@
       if (getPerfil() !== 'Administrador Master') return alert('Só o Administrador Master define a senha mestra.');
       const nova = document.getElementById('senha-mestra-nova').value;
       try {
-        await salvarUsuarioRegistro({ nome: '__senha_mestra__', senhaHash: await hashSenha(nova), perfil: 'Sistema', ativo: true });
-        await carregarUsuarios();
+        const { error: errM } = await db.rpc('senha_mestra_definir', { p_hash: await hashSenha(nova) });
+        if (errM) throw new Error(errM.message);
         document.getElementById('form-senha-mestra').reset();
         alert('✅ Senha mestra de exclusão definida!');
       } catch (err) { alert('Erro ao definir senha mestra: ' + err.message); }
@@ -1028,9 +1005,8 @@
       if (getPerfil() !== 'Administrador Master') { alert('Só o Administrador Master pode excluir pontos críticos.'); return false; }
       const senha = prompt('Exclusão crítica: ' + descricao + '\nDigite a senha mestra de exclusão:');
       if (senha == null) return false;
-      const mestra = state.usuarios.find(u => u.nome === '__senha_mestra__' && u.ativo !== false);
-      if (!mestra) { alert('Senha mestra ainda não definida. Defina na aba Equipe.'); return false; }
-      if ((await hashSenha(senha)) !== mestra.senhaHash) { alert('Senha mestra incorreta. Exclusão cancelada.'); return false; }
+      const { data: okMestra, error: errMestra } = await db.rpc('senha_mestra_verificar', { p_hash: await hashSenha(senha) });
+      if (errMestra || !okMestra) { alert('Senha mestra incorreta ou não definida. Exclusão cancelada.'); return false; }
       return true;
     }
     async function registrarExclusao(tipo, resumo) {
@@ -1047,9 +1023,8 @@
     }
     async function desativarUsuario(nome) {
       if (!confirm('Desativar o usuário ' + nome + '? Ele não vai mais conseguir entrar.')) return;
-      const u = state.usuarios.find(x => x.nome === nome);
-      if (!u) return;
-      await salvarUsuarioRegistro({ ...u, ativo: false });
+      const { error: errDes } = await db.rpc('usuario_desativar', { p_nome: nome });
+      if (errDes) return alert('Erro ao desativar: ' + errDes.message);
       await carregarUsuarios();
       renderizarUsuarios();
       alert('Usuário ' + nome + ' desativado.');
@@ -1071,7 +1046,6 @@
       if (token && Date.now() < expira) {
         iniciarApp();
       }
-      preencherSelectUsuarios();
       const statusEl = document.getElementById('login-status');
       if (statusEl) statusEl.textContent = window.supabase ? 'Banco conectado. Versão do app: ' + new Date(document.lastModified).toLocaleDateString('pt-BR') : 'Aviso: biblioteca do banco ainda não carregou — aguarde a internet.';
     });
