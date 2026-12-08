@@ -37,39 +37,21 @@
       <h1 class="text-2xl font-extrabold text-gray-900">NexLoc & Fazenda TC</h1>
       <p class="text-sm text-gray-500 mt-1 mb-6">Gestão de Frota, Locações e Fazenda • Rio Branco - AC</p>
 
-      <div class="grid grid-cols-2 gap-2 mb-4">
-        <button type="button" onclick="alternarLogin('usuario')" id="btn-modo-usuario" class="py-2.5 rounded-xl bg-green-700 text-white font-bold text-sm">Entrar como usuário</button>
-        <button type="button" onclick="alternarLogin('equipe')" id="btn-modo-equipe" class="py-2.5 rounded-xl bg-gray-200 text-gray-800 font-bold text-sm">Senha da equipe</button>
-      </div>
-      <form id="form-login-usuario" class="space-y-4 text-left">
+      <form id="form-login" class="space-y-4 text-left">
         <div>
-          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Usuário</label>
-          <input type="text" id="login-usuario" required placeholder="Digite seu nome de usuário"
+          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Seu nome</label>
+          <input type="text" id="login-nome" required placeholder="Ex: Tiago, João, Gael..."
             class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
         </div>
         <div>
-          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Senha do usuário</label>
-          <input type="password" id="login-senha-usuario" required placeholder="Digite sua senha"
-            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
-        </div>
-        <div id="login-erro-usuario" class="hidden bg-red-50 border border-red-300 text-red-700 text-sm p-3 rounded-xl"></div>
-        <button type="submit" id="btn-entrar-usuario" class="w-full py-3.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-base shadow-lg transition">Entrar</button>
-      </form>
-      <form id="form-login" class="space-y-4 text-left hidden">
-        <div>
-          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Seu Nome (Autor dos registros)</label>
-          <input type="text" id="login-nome" placeholder="Ex: Tiago, João, Pedro..."
-            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Senha da Equipe</label>
-          <input type="password" id="login-senha" placeholder="Digite a senha compartilhada"
+          <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Sua senha</label>
+          <input type="password" id="login-senha" required placeholder="Digite sua senha"
             class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-600 focus:outline-none text-base" />
         </div>
         <div id="login-erro" class="hidden bg-red-50 border border-red-300 text-red-700 text-sm p-3 rounded-xl"></div>
         <button type="submit" id="btn-entrar"
           class="w-full py-3.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-base shadow-lg transition">
-          Entrar no Aplicativo
+          Entrar
         </button>
       </form>
       <p class="text-xs text-gray-400 mt-5">NexLoc: (68) 98107-5100 / (68) 99996-0155</p>
@@ -927,37 +909,6 @@
       } catch (_) { state.usuarios = []; }
       return state.usuarios;
     }
-    function alternarLogin(modo) {
-      document.getElementById('form-login-usuario').classList.toggle('hidden', modo !== 'usuario');
-      document.getElementById('form-login').classList.toggle('hidden', modo !== 'equipe');
-      document.getElementById('btn-modo-usuario').className = 'py-2.5 rounded-xl font-bold text-sm ' + (modo === 'usuario' ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-800');
-      document.getElementById('btn-modo-equipe').className = 'py-2.5 rounded-xl font-bold text-sm ' + (modo === 'equipe' ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-800');
-    }
-    document.getElementById('form-login-usuario').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const nome = document.getElementById('login-usuario').value.trim();
-      const senha = document.getElementById('login-senha-usuario').value;
-      const erroEl = document.getElementById('login-erro-usuario');
-      const btn = document.getElementById('btn-entrar-usuario');
-      erroEl.classList.add('hidden');
-      btn.disabled = true; btn.textContent = 'Verificando...';
-      try {
-        if (!window.supabase) throw new Error('Biblioteca do banco não carregou. Verifique a internet.');
-        const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        const { data, error } = await tempClient.rpc('usuario_entrar', { p_nome: nome, p_senha: senha });
-        if (error || !data) throw new Error('Usuário ou senha incorretos, ou usuário desativado.');
-        localStorage.setItem('nexloc_equipe_token', data.token);
-        localStorage.setItem('nexloc_usuario', data.nome);
-        localStorage.setItem('nexloc_perfil', data.perfil);
-        localStorage.setItem('nexloc_token_expira', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-        iniciarApp();
-      } catch (err) {
-        erroEl.textContent = 'Erro no acesso: ' + err.message;
-        erroEl.classList.remove('hidden');
-      } finally {
-        btn.disabled = false; btn.textContent = 'Entrar';
-      }
-    });
     document.getElementById('form-novo-usuario').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (getPerfil() !== 'Administrador Master') return alert('Só o Administrador Master cadastra usuários.');
@@ -1056,44 +1007,37 @@
       const senha = document.getElementById('login-senha').value;
       const erroEl = document.getElementById('login-erro');
       const btn = document.getElementById('btn-entrar');
-
       erroEl.classList.add('hidden');
-      btn.disabled = true;
-      btn.textContent = 'Verificando senha...';
-      if (!window.supabase) {
-        erroEl.textContent = 'Erro: a biblioteca do banco não carregou. Verifique a internet e recarregue a página.';
-        erroEl.classList.remove('hidden');
-        btn.disabled = false;
-        btn.textContent = 'Entrar no Aplicativo';
-        return;
-      }
-
+      btn.disabled = true; btn.textContent = 'Verificando...';
       try {
+        if (!window.supabase) throw new Error('Biblioteca do banco não carregou. Verifique a internet.');
         const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        // 1) tenta entrar como usuário cadastrado (Operador/Dono/Master)
+        const { data: u, error: errU } = await tempClient.rpc('usuario_entrar', { p_nome: nome, p_senha: senha });
+        if (!errU && u) {
+          localStorage.setItem('nexloc_equipe_token', u.token);
+          localStorage.setItem('nexloc_usuario', u.nome);
+          localStorage.setItem('nexloc_perfil', u.perfil);
+          localStorage.setItem('nexloc_token_expira', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+          iniciarApp();
+          return;
+        }
+        // 2) senão, tenta a senha da equipe (Tiago = Master, outro nome = Dono)
         const rpcPromise = tempClient.rpc('equipe_entrar', { senha });
         const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Tempo esgotado (15s) — o banco não respondeu. Verifique a internet e tente de novo.')), 15000));
         const { data, error } = await Promise.race([rpcPromise, timeoutPromise]);
-
-        if (error || !data) {
-          const msg = error?.message || 'Senha da equipe incorreta.';
-          throw new Error(/senha/i.test(msg) ? 'Senha da equipe incorreta. Confira a senha da equipe (não a sua senha pessoal).' : msg);
-        }
-
-        // O RPC pode retornar string direta ou objeto { token: "..." }
+        if (error || !data) throw new Error('Senha incorreta. Confira a senha e tente de novo.');
         const tokenFinal = typeof data === 'string' ? data : (data.token || data.equipe_token || JSON.stringify(data));
-
         localStorage.setItem('nexloc_equipe_token', tokenFinal);
         localStorage.setItem('nexloc_usuario', nome);
-        localStorage.setItem('nexloc_perfil', nome.trim().toLowerCase() === 'tiago' ? 'Administrador Master' : 'Dono');
+        localStorage.setItem('nexloc_perfil', nome.toLowerCase() === 'tiago' ? 'Administrador Master' : 'Dono');
         localStorage.setItem('nexloc_token_expira', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-
         iniciarApp();
       } catch (err) {
         erroEl.textContent = 'Erro no acesso: ' + err.message;
         erroEl.classList.remove('hidden');
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'Entrar no Aplicativo';
+        btn.disabled = false; btn.textContent = 'Entrar';
       }
     });
 
