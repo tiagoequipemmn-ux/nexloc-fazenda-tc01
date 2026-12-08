@@ -207,6 +207,7 @@
             <div class="flex gap-2">
               <button onclick="abrirEventoRapido('nascimento')" class="bg-green-100 text-green-800 font-bold px-3 py-2 rounded-xl text-xs">🐣 Nascimento</button>
               <button onclick="abrirEventoRapido('morte')" class="bg-red-100 text-red-800 font-bold px-3 py-2 rounded-xl text-xs">⚰️ Morte</button>
+              <button onclick="abrirModalCurral()" class="bg-amber-500 text-gray-900 font-bold px-3.5 py-2 rounded-xl text-xs">🐂 Dia do Curral</button>
               <button onclick="abrirModalGadoEvento()" class="bg-amber-500 text-gray-900 font-bold px-3.5 py-2 rounded-xl text-xs">+ Evento</button>
               <button onclick="abrirModalGado()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Grupo</button>
             </div>
@@ -227,6 +228,13 @@
               <button onclick="abrirModalGta()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Registrar GTA</button>
             </div>
             <div id="lista-gta" class="space-y-2 text-sm"></div>
+          </div>
+          <div class="card p-3 space-y-2">
+            <div class="flex justify-between items-center">
+              <h3 class="font-bold text-gray-800">🐂 Histórico — Dia do Curral</h3>
+              <button onclick="abrirModalCurral()" class="bg-amber-500 text-gray-900 font-bold px-3.5 py-2 rounded-xl text-xs">+ Dia do Curral</button>
+            </div>
+            <div id="lista-curral" class="space-y-2 text-sm"></div>
           </div>
         </div>
       </section>
@@ -751,6 +759,65 @@
         </div>
         <div><label class="block text-xs font-bold text-gray-600">📎 Anexo — foto da GTA ou PDF</label><input type="file" id="gta-anexo" accept="image/*,.pdf" class="w-full text-sm" /></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">Salvar GTA</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DIA DO CURRAL -->
+  <div id="modal-curral" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">🐂 Dia do Curral</h3>
+        <button onclick="fecharModal('modal-curral')" class="text-gray-400 text-xl">&times;</button>
+      </div>
+      <form id="form-curral" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-bold text-gray-600">Data do Dia do Curral *</label><input type="date" id="curral-data" required class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-gray-600">Data de Movimentação *</label><input type="date" id="curral-data-mov" required class="w-full p-2.5 border rounded-xl text-sm" /></div>
+        </div>
+        <div><label class="block text-xs font-bold text-gray-600">Grupo / Lote *</label><select id="curral-grupo" onchange="atualizarCurralOrigem()" class="w-full p-2.5 border rounded-xl text-sm"></select></div>
+        <p id="curral-saldo-sistema" class="text-xs font-bold text-gray-600"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-bold text-gray-600">Pasto de origem</label><select id="curral-origem" class="w-full p-2.5 border rounded-xl text-sm"></select></div>
+          <div><label class="block text-xs font-bold text-gray-600">Pasto de destino</label><select id="curral-destino" class="w-full p-2.5 border rounded-xl text-sm"></select></div>
+        </div>
+        <div class="bg-blue-50 border border-blue-100 rounded-xl p-2.5">
+          <p class="font-extrabold text-xs text-gray-800 mb-2">📊 Contagem conferida no curral (M / F)</p>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div><label class="font-bold">0-12m M</label><input type="number" min="0" id="cur-fx-012m" value="0" class="w-full p-2 border rounded-lg" /></div>
+            <div><label class="font-bold">0-12m F</label><input type="number" min="0" id="cur-fx-012f" value="0" class="w-full p-2 border rounded-lg" /></div>
+            <div><label class="font-bold">13-24m M</label><input type="number" min="0" id="cur-fx-1324m" value="0" class="w-full p-2 border rounded-lg" /></div>
+            <div><label class="font-bold">13-24m F</label><input type="number" min="0" id="cur-fx-1324f" value="0" class="w-full p-2 border rounded-lg" /></div>
+            <div><label class="font-bold">25-36m M</label><input type="number" min="0" id="cur-fx-2536m" value="0" class="w-full p-2 border rounded-lg" /></div>
+            <div><label class="font-bold">25-36m F</label><input type="number" min="0" id="cur-fx-2536f" value="0" class="w-full p-2 border rounded-lg" /></div>
+            <div><label class="font-bold">+36m M</label><input type="number" min="0" id="cur-fx-36m" value="0" class="w-full p-2 border rounded-lg" /></div>
+            <div><label class="font-bold">+36m F</label><input type="number" min="0" id="cur-fx-36f" value="0" class="w-full p-2 border rounded-lg" /></div>
+          </div>
+        </div>
+        <div class="bg-green-50 border border-green-100 rounded-xl p-2.5 space-y-1.5">
+          <p class="font-extrabold text-xs text-gray-800">✅ O que foi feito no curral</p>
+          <label class="flex gap-2 text-sm font-bold"><input type="checkbox" id="cur-chk-conferencia" class="w-4 h-4 accent-green-700" /> Conferência do rebanho / Marca TC / brinco</label>
+          <label class="flex gap-2 text-sm font-bold"><input type="checkbox" id="cur-chk-sanidade" class="w-4 h-4 accent-green-700" /> Vacinação / sanidade (aftosa, clostridioses, raiva, brucelose)</label>
+          <label class="flex gap-2 text-sm font-bold"><input type="checkbox" id="cur-chk-vermifugo" class="w-4 h-4 accent-green-700" /> Vermífugo / pour-on / carrapaticida</label>
+          <label class="flex gap-2 text-sm font-bold"><input type="checkbox" id="cur-chk-pesagem" class="w-4 h-4 accent-green-700" /> Pesagem / avaliação corporal</label>
+          <label class="flex gap-2 text-sm font-bold"><input type="checkbox" id="cur-chk-inspecao" class="w-4 h-4 accent-green-700" /> Inspeção clínica / cascos / tratamento</label>
+          <label class="flex gap-2 text-sm font-bold"><input type="checkbox" id="cur-chk-apartacao" class="w-4 h-4 accent-green-700" /> Apartação / movimentação de lotes</label>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-bold text-gray-600">Produto aplicado</label><input type="text" id="curral-produto" placeholder="Ex: Vacina aftosa" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-gray-600">Dose</label><input type="text" id="curral-dose" placeholder="Ex: 5 mL" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block text-xs font-bold text-gray-600">Lote do produto</label><input type="text" id="curral-lote-prod" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-gray-600">Validade</label><input type="date" id="curral-validade-prod" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-gray-600">Carência (dias)</label><input type="number" min="0" id="curral-carencia" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-bold text-gray-600">Peso médio (kg)</label><input type="number" step="0.1" id="curral-peso-medio" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-gray-600">Custo do manejo (R$)</label><input type="number" step="0.01" id="curral-custo" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+        </div>
+        <div><label class="block text-xs font-bold text-gray-600">📝 Observações e ocorrências</label><textarea id="curral-obs" rows="3" placeholder="Animais doentes ou apartados, falhas de cerca/curral, pendências de GTA/nota, recomendações para o próximo curral..." class="w-full p-2.5 border rounded-xl text-sm bg-amber-50"></textarea></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">Salvar Dia do Curral</button>
       </form>
     </div>
   </div>
@@ -1781,7 +1848,86 @@
         </div>`;
       }));
       document.getElementById('lista-gta').innerHTML = (gtas.length ? `<p class="text-xs font-bold text-gray-600">${gtas.length} GTA(s) • ${totalGta} animal(is) transportado(s) • ${gtaValidas} válida(s)</p>` : '') + (gtaCards.join('') || '<p class="text-gray-400 text-sm">Nenhuma GTA registrada.</p>');
+
+      const currais = state.gadoEventos.filter(e => e.tipo === 'curral').sort((a, b) => new Date(b.data) - new Date(a.data));
+      const elCurral = document.getElementById('lista-curral');
+      if (elCurral) elCurral.innerHTML = currais.map(e => {
+        const linhas = (e.observacao || '').split('\n');
+        const pega = (r) => { const l = linhas.find(x => x.startsWith(r)); return l ? l.slice(r.length).trim() : ''; };
+        const grupoNome = state.gadoGrupos.find(g => g.id === e.grupo_id)?.nome || '';
+        const feito = ['Conferência', 'Sanidade', 'Vermífugo', 'Pesagem', 'Inspeção', 'Apartação'].filter(m => (e.observacao || '').includes('Feito: ' + m) || (e.observacao || '').includes(m));
+        return `<div class="p-2.5 rounded-xl bg-gray-50">
+          <p class="font-bold">Dia do Curral — ${e.data ? new Date(String(e.data).slice(0,10) + 'T00:00:00').toLocaleDateString('pt-BR') : ''}${grupoNome ? ' • ' + grupoNome : ''} • ${e.quantidade || 0} cab. conferidas</p>
+          <p class="text-xs">Movimentação: ${pega('Data mov.:') ? new Date(pega('Data mov.:') + 'T00:00:00').toLocaleDateString('pt-BR') : '—'}${pega('Pasto:') ? ' • ' + pega('Pasto:') : ''}</p>
+          ${feito.length ? `<p class="text-xs">Feito: ${feito.join(', ')}</p>` : ''}
+          ${pega('Produto:') ? `<p class="text-xs">Produto: ${pega('Produto:')}${pega('Dose:') ? ' • Dose: ' + pega('Dose:') : ''}${pega('Lote prod.:') ? ' • Lote: ' + pega('Lote prod.:') : ''}${pega('Carência:') ? ' • Carência: ' + pega('Carência:') + ' dias' : ''}</p>` : ''}
+          ${pega('Peso médio:') ? `<p class="text-xs">Peso médio: ${pega('Peso médio:')} kg</p>` : ''}
+          ${pega('Custo:') ? `<p class="text-xs">Custo: ${pega('Custo:')}</p>` : ''}
+          ${pega('Divergência:') ? `<p class="text-xs font-bold text-red-700">⚠️ Divergência: ${pega('Divergência:')}</p>` : ''}
+          ${pega('Obs:') ? `<p class="text-xs bg-amber-50 p-2 rounded-lg mt-1">📝 ${pega('Obs:')}</p>` : ''}
+        </div>`;
+      }).join('') || '<p class="text-gray-400 text-sm">Nenhum Dia do Curral registrado.</p>';
     }
+
+    function abrirModalCurral() {
+      document.getElementById('curral-grupo').innerHTML = state.gadoGrupos.map(g => `<option value="${g.id}">${g.nome}</option>`).join('');
+      document.getElementById('curral-origem').innerHTML = state.lotes.map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      document.getElementById('curral-destino').innerHTML = state.lotes.map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      const hoje = new Date().toISOString().slice(0, 10);
+      document.getElementById('curral-data').value = hoje;
+      document.getElementById('curral-data-mov').value = hoje;
+      atualizarCurralOrigem();
+      document.getElementById('modal-curral').classList.remove('hidden');
+    }
+    function atualizarCurralOrigem() {
+      const gid = document.getElementById('curral-grupo').value;
+      const g = state.gadoGrupos.find(x => x.id === gid);
+      if (!g) return;
+      document.getElementById('curral-origem').value = g.lote_id || '';
+      document.getElementById('curral-destino').value = g.lote_id || '';
+      const el = document.getElementById('curral-saldo-sistema');
+      if (el) el.textContent = `Saldo no sistema: ${g.quantidade || 0} cabeça(s) — confira no curral e anote a divergência se houver.`;
+    }
+    document.getElementById('form-curral').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const grupoId = document.getElementById('curral-grupo').value;
+      const dataCurral = document.getElementById('curral-data').value;
+      const dataMov = document.getElementById('curral-data-mov').value;
+      const origemId = document.getElementById('curral-origem').value;
+      const destinoId = document.getElementById('curral-destino').value;
+      const fx = ['012m', '012f', '1324m', '1324f', '2536m', '2536f', '36m', '36f'].map(k => Number(document.getElementById('cur-fx-' + k)?.value || 0));
+      const fxLabels = ['0-12M', '0-12F', '13-24M', '13-24F', '25-36M', '25-36F', '+36M', '+36F'];
+      const totalConf = fx.reduce((a, b) => a + b, 0);
+      const g = state.gadoGrupos.find(x => x.id === grupoId);
+      const divergencia = totalConf !== Number(g?.quantidade || 0) ? `conferidas ${totalConf}, sistema ${g?.quantidade || 0} (diferença ${totalConf - Number(g?.quantidade || 0)})` : '';
+      const feito = [];
+      if (document.getElementById('cur-chk-conferencia').checked) feito.push('Conferência');
+      if (document.getElementById('cur-chk-sanidade').checked) feito.push('Sanidade');
+      if (document.getElementById('cur-chk-vermifugo').checked) feito.push('Vermífugo');
+      if (document.getElementById('cur-chk-pesagem').checked) feito.push('Pesagem');
+      if (document.getElementById('cur-chk-inspecao').checked) feito.push('Inspeção');
+      if (document.getElementById('cur-chk-apartacao').checked) feito.push('Apartação');
+      const produto = document.getElementById('curral-produto').value.trim();
+      const dose = document.getElementById('curral-dose').value.trim();
+      const loteProd = document.getElementById('curral-lote-prod').value.trim();
+      const validadeProd = document.getElementById('curral-validade-prod').value;
+      const carencia = document.getElementById('curral-carencia').value;
+      const pesoMedio = document.getElementById('curral-peso-medio').value;
+      const custo = Number(document.getElementById('curral-custo').value || 0);
+      const obs = document.getElementById('curral-obs').value.trim();
+      const origemNome = state.lotes.find(l => l.id === origemId)?.nome || '';
+      const destinoNome = state.lotes.find(l => l.id === destinoId)?.nome || '';
+      const observacao = `Data mov.: ${dataMov}\nPasto: ${origemNome} → ${destinoNome}\n${fxLabels.map((l, i) => `Faixa ${l}: ${fx[i]}`).join('\n')}\nFeito: ${feito.join(', ') || '—'}${produto ? '\nProduto: ' + produto : ''}${dose ? '\nDose: ' + dose : ''}${loteProd ? '\nLote prod.: ' + loteProd : ''}${validadeProd ? '\nValidade prod.: ' + validadeProd : ''}${carencia ? '\nCarência: ' + carencia + ' dias' : ''}${pesoMedio ? '\nPeso médio: ' + pesoMedio + ' kg' : ''}${custo ? '\nCusto: R$ ' + custo.toFixed(2) : ''}${divergencia ? '\nDivergência: ' + divergencia : ''}${obs ? '\nObs: ' + obs : ''}`;
+      const { error } = await db.from('gado_eventos').insert({ grupo_id: grupoId, tipo: 'curral', quantidade: totalConf, data: dataCurral, observacao, autor: getAutor() });
+      if (error) return alert('Erro ao salvar Dia do Curral: ' + error.message);
+      if (destinoId && destinoId !== origemId) await db.from('gado_grupos').update({ lote_id: destinoId }).eq('id', grupoId);
+      if (custo) await db.from('fazenda_lancamentos').insert({ descricao: `Dia do Curral — ${g?.nome || ''}: ${feito.join(', ') || 'manejo'}`, valor: custo, status: 'Pago', autor: getAutor() });
+      await registrarAtividade('Fazenda TC', `Dia do Curral em ${g?.nome || ''}: ${totalConf} cab. conferidas${divergencia ? ' — divergência!' : ''}`);
+      fecharModal('modal-curral');
+      document.getElementById('form-curral').reset();
+      await carregarTudo();
+      alert('✅ Dia do Curral salvo!' + (divergencia ? '\n⚠️ Atenção: ' + divergencia : ''));
+    });
 
     function abrirModalGta() {
       document.getElementById('gta-grupo').innerHTML = '<option value="">Sem grupo específico</option>' + state.gadoGrupos.map(g => `<option value="${g.id}">${g.nome}</option>`).join('');
