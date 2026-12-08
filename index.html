@@ -1317,6 +1317,7 @@
     // =========================================================================
     async function carregarTudo(mostrarFeedback = false) {
       initSupabaseClient();
+      try {
       const [
         resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resCheck, resContratos, resHoras, resGuinchos, resAgenda, resLoteManut, resImpUsos
       ] = await Promise.all([
@@ -1370,10 +1371,29 @@
         state.gadoEventos = [];
       }
 
+      // Salva cópia local para funcionar com ligação fraca
+      try {
+        localStorage.setItem('nexloc_cache_v1', JSON.stringify({ quando: new Date().toISOString(), maquinas: state.maquinas, sistemas: state.sistemas, servicos: state.servicos, custos: state.custos, implementos: state.implementos, fazenda: state.fazenda, lotes: state.lotes, gadoGrupos: state.gadoGrupos, gadoEventos: state.gadoEventos, atividades: state.atividades, checklists: state.checklists, contratos: state.contratos, trabalhosHora: state.trabalhosHora, guinchos: state.guinchos, agenda: state.agenda, loteManutencoes: state.loteManutencoes, implementoUsos: state.implementoUsos }));
+        document.getElementById('offline-banner')?.classList.add('hidden');
+      } catch (e) {}
       await renderizarTudo();
       if (mostrarFeedback) {
         const el = document.getElementById('status-sync');
         el.textContent = '● Atualizado agora';
+      }
+      } catch (err) {
+        // Sem ligação: usa a última cópia salva no celular
+        try {
+          const cache = JSON.parse(localStorage.getItem('nexloc_cache_v1') || 'null');
+          if (cache) {
+            Object.assign(state, { maquinas: cache.maquinas || [], sistemas: cache.sistemas || [], servicos: cache.servicos || [], custos: cache.custos || [], implementos: cache.implementos || [], fazenda: cache.fazenda || [], lotes: cache.lotes || [], gadoGrupos: cache.gadoGrupos || [], gadoEventos: cache.gadoEventos || [], atividades: cache.atividades || [], checklists: cache.checklists || [], contratos: cache.contratos || [], trabalhosHora: cache.trabalhosHora || [], guinchos: cache.guinchos || [], agenda: cache.agenda || [], loteManutencoes: cache.loteManutencoes || [], implementoUsos: cache.implementoUsos || [] });
+            const b = document.getElementById('offline-banner');
+            if (b) { b.classList.remove('hidden'); b.querySelector('div').textContent = `⚠️ Sem ligação — mostrando os dados salvos no celular em ${new Date(cache.quando).toLocaleString('pt-BR')}. Assim que a internet voltar, tudo atualiza sozinho.`; }
+            await renderizarTudo();
+            return;
+          }
+        } catch (e2) {}
+        alert('Sem ligação com o banco de dados e sem cópia salva no celular. Verifique a internet e tente de novo.');
       }
     }
 
@@ -1394,37 +1414,68 @@
     // =========================================================================
     function renderizarAvisos() {
       const ignorados = JSON.parse(localStorage.getItem('avisosIgnorados') || '[]');
-      const todos = [];
-      // Manutenções vencidas / próximas
-      state.sistemas.forEach(s => {
-        const maq = state.maquinas.find(m => m.id === s.maquina_id);
-        const faltam = (Number(s.ultima_troca_h ?? s.ultima_troca ?? 0) + Number(s.intervalo_horas || 250)) - Number(maq?.horimetro || 0);
-        if (faltam <= 0) todos.push({ chave: 'manut-' + s.id, tipo: 'maquina', alvo: maq?.id, txt: `🔴 ${maq?.codigo || ''} • ${s.nome}: manutenção vencida há ${Math.abs(faltam).toFixed(0)}h`, grave: true });
-        else if (faltam <= 50) todos.push({ chave: 'manut-' + s.id, tipo: 'maquina', alvo: maq?.id, txt: `🟡 ${maq?.codigo || ''} • ${s.nome}: faltam ${faltam.toFixed(0)}h para a manutenção`, grave: false });
+      const urgente = [], atencao = [], incompleto = [];
+      const hoje = new Date(); hoje.setHours(0,0,0,0);
+      const hojeStr = new Date().toISOString().slice(0, 10);
+      // Manutenções por horímetro (250h óleo, 1000h transmissão/hidráulico etc.)
+      state.sistemas.forEach(s2 => {
+        const maq = state.maquinas.find(m => m.id === s2.maquina_id);
+        const faltam = (Number(s2.ultima_troca_h ?? s2.ultima_troca ?? 0) + Number(s2.intervalo_horas || 250)) - Number(maq?.horimetro || 0);
+        if (faltam <= 0) urgente.push({ chave: 'manut-' + s2.id, tipo: 'maquina', alvo: maq?.id, txt: `🔴 ${maq?.codigo || ''} • ${s2.nome}: manutenção vencida há ${Math.abs(faltam).toFixed(0)}h` });
+        else if (faltam <= 50) atencao.push({ chave: 'manut-' + s2.id, tipo: 'maquina', alvo: maq?.id, txt: `🟡 ${maq?.codigo || ''} • ${s2.nome}: faltam ${faltam.toFixed(0)}h para a manutenção` });
       });
       // Revisões de implementos
-      const hoje = new Date(); hoje.setHours(0,0,0,0);
       state.implementos.forEach(imp => {
         const linhas = (imp.observacoes || '').split('\n');
         const prox = (linhas.find(x => x.startsWith('Próxima revisão:')) || '').slice('Próxima revisão:'.length).trim();
-        if (!prox) { todos.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `⚪ ${imp.nome}: sem data de próxima revisão`, grave: false }); return; }
+        if (!prox) { incompleto.push({ nome: imp.nome, tipo: 'implemento', alvo: imp.id, detalhe: 'sem data de próxima revisão' }); return; }
         const dias = Math.round((new Date(prox + 'T00:00:00') - hoje) / 86400000);
-        if (dias < 0) todos.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `🔴 ${imp.nome}: revisão vencida há ${Math.abs(dias)} dia(s)`, grave: true });
-        else if (dias === 0) todos.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `🟡 ${imp.nome}: revisão vence hoje — está para vencer`, grave: false });
-        else if (dias <= 15) todos.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `🟡 ${imp.nome}: revisão vence em ${dias} dia(s) — está para vencer`, grave: false });
+        if (dias < 0) urgente.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `🔴 ${imp.nome}: revisão vencida há ${Math.abs(dias)} dia(s)` });
+        else if (dias === 0) urgente.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `🔴 ${imp.nome}: revisão vence hoje` });
+        else if (dias <= 15) atencao.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `🟡 ${imp.nome}: revisão vence em ${dias} dia(s)` });
+      });
+      // Máquinas sem plano de manutenção cadastrado
+      state.maquinas.forEach(mq => {
+        if (!state.sistemas.some(s2 => s2.maquina_id === mq.id)) incompleto.push({ nome: `${mq.codigo || ''} ${mq.marca_modelo || mq.nome || ''}`.trim(), tipo: 'maquina', alvo: mq.id, detalhe: 'sem plano de manutenção' });
+      });
+      // Horímetro desatualizado (última leitura há mais de 7 dias)
+      state.maquinas.forEach(mq => {
+        if (!mq.horimetro_data) return;
+        const dias = Math.floor((hoje - new Date(String(mq.horimetro_data).slice(0, 10) + 'T00:00:00')) / 86400000);
+        if (dias > 7) atencao.push({ chave: 'horim-' + mq.id, tipo: 'maquina', alvo: mq.id, txt: `🟡 ${mq.codigo || ''}: leitura de horímetro desatualizada há ${dias} dia(s)` });
+      });
+      // Checklist diário pendente
+      state.maquinas.forEach(mq => {
+        const salvo = (state.checklists || []).some(c => String(c.maquina_id) === String(mq.id) && String(c.data).slice(0, 10) === hojeStr);
+        const local = localStorage.getItem(`checklist-maquina-${mq.id}-${hojeStr}`);
+        if (!salvo && !local) atencao.push({ chave: 'check-' + mq.id, tipo: 'maquina', alvo: mq.id, txt: `🟡 ${mq.codigo || ''}: checklist diário de hoje pendente` });
       });
       // Lançamentos da fazenda pendentes
       const pendentes = state.fazenda.filter(f => (f.status || f.pago === false) && f.status !== 'Pago');
-      if (pendentes.length) todos.push({ chave: 'fazenda-pendentes', tipo: 'fazenda', alvo: '', txt: `🟡 Fazenda TC: ${pendentes.length} lançamento(s) pendente(s)`, grave: false });
-      const avisos = todos.filter(a => !ignorados.includes(a.chave));
-      const nIgnorados = todos.length - avisos.length;
+      if (pendentes.length) atencao.push({ chave: 'fazenda-pendentes', tipo: 'fazenda', alvo: '', txt: `🟡 Fazenda TC: ${pendentes.length} lançamento(s) pendente(s)` });
+      const filtrar = (arr) => arr.filter(a => !ignorados.includes(a.chave));
+      const urg = filtrar(urgente), ate = filtrar(atencao);
+      const nIgnorados = (urgente.length + atencao.length) - (urg.length + ate.length);
       const el = document.getElementById('lista-avisos');
       if (!el) return;
-      el.innerHTML = (avisos.length ? avisos.map((a, i) => `<button onclick="abrirAviso(${i})" class="block w-full text-left p-2.5 rounded-xl ${a.grave ? 'bg-red-100 text-red-800 font-bold' : 'bg-amber-50 text-gray-800'}">${a.txt} <span class="float-right">›</span></button>`).join('') : '<p class="text-green-700 font-bold">✅ Nenhum aviso — tudo em dia.</p>') + (nIgnorados ? `<button onclick="mostrarAvisosIgnorados()" class="text-xs text-gray-500 underline mt-1">${nIgnorados} aviso(s) ignorado(s) — mostrar novamente</button>` : '');
-      window._avisosAtuais = avisos;
+      const grupo = (titulo, cor, lista) => lista.length ? `<p class="text-xs font-extrabold ${cor} pt-1">${titulo} (${lista.length})</p>` + lista.map((a, i) => `<button onclick="abrirAviso(${window._avisosAtuais.indexOf(a)})" class="block w-full text-left p-2.5 rounded-xl ${urgente.includes(a) ? 'bg-red-100 text-red-800 font-bold' : 'bg-amber-50 text-gray-800'}">${a.txt} <span class="float-right">›</span></button>`).join('') : '';
+      window._avisosAtuais = [...urg, ...ate];
+      let html = '';
+      if (!urg.length && !ate.length && !incompleto.length) html = '<p class="text-green-700 font-bold">✅ Nenhum aviso — tudo em dia.</p>';
+      html += grupo('🔴 Urgente / Vencido', 'text-red-700', urg);
+      html += grupo('🟡 Atenção', 'text-amber-700', ate);
+      if (incompleto.length) {
+        html += `<p class="text-xs font-extrabold text-gray-500 pt-1">📋 Cadastro incompleto (${incompleto.length})</p>
+        <div class="bg-gray-50 border rounded-xl p-2.5">
+          <button onclick="document.getElementById('lista-incompletos').classList.toggle('hidden')" class="w-full text-left text-sm font-bold text-gray-800">${incompleto.length} item(ns) sem data de revisão ou sem plano de manutenção <span class="float-right">›</span></button>
+          <div id="lista-incompletos" class="hidden mt-2 space-y-1">${incompleto.map(it => `<div class="flex justify-between items-center bg-white border rounded-lg px-2 py-1.5 text-xs"><span>${it.nome} — ${it.detalhe}</span><button onclick="${it.tipo === 'implemento' ? `mudarAba('fazenda');abrirModalImplemento('${it.alvo}')` : `mudarAba('maquinas');abrirDetalhesMaquina('${it.alvo}')`}" class="font-bold text-green-700 px-2 py-1 rounded bg-green-100">Editar</button></div>`).join('')}</div>
+        </div>`;
+      }
+      if (nIgnorados) html += `<button onclick="mostrarAvisosIgnorados()" class="text-xs text-gray-500 underline mt-1">${nIgnorados} aviso(s) ignorado(s) — mostrar novamente</button>`;
+      el.innerHTML = html;
       const badge = document.getElementById('badge-notif');
       if (badge) {
-        const nAvisos = avisos.length;
+        const nAvisos = urg.length + ate.length + incompleto.length;
         badge.classList.toggle('hidden', nAvisos === 0);
         badge.textContent = nAvisos > 9 ? '9+' : String(nAvisos);
       }
@@ -1492,8 +1543,17 @@
       document.getElementById('kpi-saldo-det').textContent = saldo >= 0 ? `Mês positivo • A receber (mensal): ${formatarMoeda(aReceber)}` : `Mês negativo • A receber (mensal): ${formatarMoeda(aReceber)}`;
       const contratosAtivos = state.contratos.filter(c => c.status === 'Ativo').length;
       const agendaHoje = state.agenda.filter(a => a.data_hora && String(a.data_hora).slice(0, 10) === hoje.toISOString().slice(0, 10)).length;
-      document.getElementById('kpi-maquinas').textContent = `${state.maquinas.length} máquina(s)`;
-      document.getElementById('kpi-maquinas-det').textContent = `${contratosAtivos} em contrato mensal • ${agendaHoje} agendamento(s) hoje`;
+      const hojeStr2 = hoje.toISOString().slice(0, 10);
+      const statusMaq = state.maquinas.map(mq => {
+        if (state.contratos.some(c => String(c.maquina_id) === String(mq.id) && c.status === 'Ativo')) return `${mq.codigo || mq.nome}: Mensal`;
+        if (state.trabalhosHora.some(t => String(t.maquina_id) === String(mq.id) && String(t.data).slice(0, 10) === hojeStr2 && t.uso_interno)) return `${mq.codigo || mq.nome}: Fazenda TC`;
+        if (state.trabalhosHora.some(t => String(t.maquina_id) === String(mq.id) && String(t.data).slice(0, 10) === hojeStr2)) return `${mq.codigo || mq.nome}: Por hora`;
+        if (state.guinchos.some(g => String(g.maquina_id) === String(mq.id) && String(g.data_hora || '').slice(0, 10) === hojeStr2 && g.status !== 'Concluído')) return `${mq.codigo || mq.nome}: Guincho`;
+        return `${mq.codigo || mq.nome}: Pátio`;
+      });
+      const emUso = statusMaq.filter(x => !x.endsWith(': Pátio')).length;
+      document.getElementById('kpi-maquinas').textContent = `${state.maquinas.length} máquina(s) • ${emUso} em uso`;
+      document.getElementById('kpi-maquinas-det').textContent = `${statusMaq.join(' • ') || '—'}${agendaHoje ? ' • ' + agendaHoje + ' agendamento(s) hoje' : ''}`;
 
       // Próximas manutenções
       const manutEl = document.getElementById('lista-proximas-manut');
