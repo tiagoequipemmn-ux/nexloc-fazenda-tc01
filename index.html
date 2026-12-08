@@ -480,6 +480,7 @@
       servicos: [],
       custos: [],
       implementos: [],
+      checklists: [],
       fazenda: [],
       lotes: [],
       gadoGrupos: [],
@@ -629,7 +630,7 @@
     async function carregarTudo(mostrarFeedback = false) {
       initSupabaseClient();
       const [
-        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv
+        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resCheck
       ] = await Promise.all([
         db.from('maquinas').select('*').order('codigo'),
         db.from('sistemas_manutencao').select('*'),
@@ -640,7 +641,8 @@
         db.from('lotes').select('*').order('nome'),
         db.from('gado_grupos').select('*'),
         db.from('gado_eventos').select('*').order('created_at', { ascending: false }),
-        db.from('atividades').select('*').order('created_at', { ascending: false }).limit(30)
+        db.from('atividades').select('*').order('created_at', { ascending: false }).limit(30),
+        db.from('checklists').select('*').order('data', { ascending: false }).limit(100)
       ]);
 
       state.maquinas = resMaq.data || [];
@@ -653,6 +655,7 @@
       state.gadoGrupos = resGadoG.data || [];
       state.gadoEventos = resGadoE.data || [];
       state.atividades = resAtiv.data || [];
+      state.checklists = resCheck.data || [];
 
       await renderizarTudo();
       if (mostrarFeedback) {
@@ -799,14 +802,58 @@
     // RENDER & SALVAMENTO: MÁQUINAS (REGRA BANCO PRIMEIRO -> FOTO DEPOIS)
     // =========================================================================
     // Checklist diário de operação (salvo no aparelho, por dia)
+    window._checklistItens = {};
     function checklistHtml(prefix, id, itens) {
       const hoje = new Date().toISOString().slice(0, 10);
       const chave = `checklist-${prefix}-${id}-${hoje}`;
+      window._checklistItens[prefix + '-' + id] = itens;
       const marcados = JSON.parse(localStorage.getItem(chave) || '[]');
+      const ultimos = (state.checklists || []).filter(c => c.maquina_id === id).slice(0, 1);
+      const ultimo = ultimos[0];
       return `<div class="mt-2 bg-green-50 border border-green-200 rounded-xl p-2.5 text-xs space-y-1.5">
         <p class="font-extrabold text-gray-800">✅ Checklist diário — hoje ${new Date(hoje + 'T00:00:00').toLocaleDateString('pt-BR')}</p>
         ${itens.map((item, i) => `<label class="flex items-center gap-2 text-gray-800"><input type="checkbox" ${marcados.includes(i) ? 'checked' : ''} onchange="toggleChecklist('${chave}', ${i}, this.checked)" class="w-4 h-4 accent-green-700" /> ${item}</label>`).join('')}
+        <textarea id="check-obs-${prefix}-${id}" rows="2" placeholder="Observação (ex: item danificado, vazamento...)" class="w-full p-2 border rounded-xl text-xs bg-white"></textarea>
+        <label class="block font-bold text-gray-600">📷 Foto do item danificado ou reparado (opcional)</label>
+        <input type="file" id="check-foto-${prefix}-${id}" accept="image/*" class="w-full text-xs" />
+        <button onclick="salvarChecklist('${prefix}', '${id}')" class="w-full py-2.5 rounded-xl bg-green-700 text-white font-bold text-xs">💾 Salvar checklist</button>
+        ${ultimo ? `<p class="text-gray-600 pt-1 border-t">Último salvo: ${new Date(String(ultimo.data).slice(0,10) + 'T00:00:00').toLocaleDateString('pt-BR')} — ${Array.isArray(ultimo.itens) ? ultimo.itens.length : ''} item(ns)${ultimo.observacoes ? ' — ' + ultimo.observacoes : ''}</p>` : ''}
       </div>`;
+    }
+    async function salvarChecklist(prefix, id) {
+      const hoje = new Date().toISOString().slice(0, 10);
+      const chave = `checklist-${prefix}-${id}-${hoje}`;
+      const marcados = JSON.parse(localStorage.getItem(chave) || '[]');
+      const itens = window._checklistItens[prefix + '-' + id] || [];
+      const feitos = marcados.map(i => itens[i]).filter(Boolean);
+      const obs = (document.getElementById(`check-obs-${prefix}-${id}`)?.value || '').trim();
+      const file = document.getElementById(`check-foto-${prefix}-${id}`)?.files?.[0];
+      if (!feitos.length && !obs && !file) return alert('Marque ao menos um item, escreva uma observação ou tire uma foto.');
+      let fotoPath = '';
+      if (file) {
+        const ext = file.name.split('.').pop() || 'jpg';
+        fotoPath = `checklists/${prefix}_${id}_${Date.now()}.${ext}`;
+        const { error } = await db.storage.from('fotos').upload(fotoPath, file, { upsert: true });
+        if (error) return alert('Erro ao subir a foto: ' + error.message);
+      }
+      const nome = prefix === 'maq' ? (state.maquinas.find(m => m.id === id)?.codigo || '') : (state.implementos.find(x => x.id === id)?.nome || '');
+      const obsFinal = [obs, fotoPath ? 'Foto: ' + fotoPath : ''].filter(Boolean).join(' | ');
+      try {
+        if (prefix === 'maq') {
+          const { error } = await db.from('checklists').insert({ maquina_id: id, data: hoje, itens: feitos, observacoes: obsFinal, autor: getAutor() });
+          if (error) throw new Error(error.message);
+        } else {
+          const imp = state.implementos.find(x => x.id === id);
+          const linha = `Checklist ${new Date(hoje + 'T00:00:00').toLocaleDateString('pt-BR')}: ${feitos.join(', ')}${obsFinal ? ' — ' + obsFinal : ''}`;
+          const { error } = await db.from('implementos').update({ observacoes: ((imp?.observacoes || '') + '\n' + linha).trim(), autor: getAutor() }).eq('id', id);
+          if (error) throw new Error(error.message);
+        }
+        await registrarAtividade(prefix === 'maq' ? 'Máquinas' : 'Fazenda TC', `Salvou checklist diário de ${nome} (${feitos.length} item(ns))${obs ? ': ' + obs : ''}`);
+        alert('✅ Checklist salvo nas informações do equipamento!');
+        await carregarTudo();
+      } catch (err) {
+        alert('Erro ao salvar checklist: ' + err.message);
+      }
     }
     function toggleChecklist(chave, i, marcado) {
       const marcados = JSON.parse(localStorage.getItem(chave) || '[]');
