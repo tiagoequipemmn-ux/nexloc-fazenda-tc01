@@ -1039,6 +1039,7 @@
             ${urlNota ? `<a href="${urlNota}" target="_blank" class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-lg">Ver Nota</a>` : ''}
           </div>
           <p class="text-xs text-gray-500">${imp.descricao || imp.observacoes || ''}</p>
+          <button onclick="abrirModalImplemento('${imp.id}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold text-xs">✏️ Editar / Foto</button>
         </div>`;
       }));
       document.getElementById('lista-implementos').innerHTML = impCards.join('') || '<p class="text-gray-400 text-sm">Nenhum implemento.</p>';
@@ -1060,9 +1061,15 @@
       `).join('') || '<p class="text-gray-400 text-sm">Nenhum grupo de gado cadastrado.</p>';
     }
 
-    function abrirModalImplemento() {
+    function abrirModalImplemento(id = '') {
+      const imp = state.implementos.find(x => x.id === id);
       document.getElementById('form-implemento').reset();
       document.getElementById('imp-erro-box').classList.add('hidden');
+      document.getElementById('imp-id').value = imp ? imp.id : '';
+      if (imp) {
+        document.getElementById('imp-nome').value = imp.nome || '';
+        document.getElementById('imp-desc').value = imp.descricao || imp.observacoes || '';
+      }
       document.getElementById('modal-implemento').classList.remove('hidden');
     }
 
@@ -1079,15 +1086,27 @@
       const fileEquip = document.getElementById('imp-foto-equip').files?.[0];
       const fileNota = document.getElementById('imp-foto-nota').files?.[0];
 
+      const impId = document.getElementById('imp-id').value;
       try {
-        // 1. Banco primeiro
-        const { data: impSalvo, error } = await db.from('implementos').insert({
-          nome,
-          descricao,
-          autor: getAutor()
-        }).select().single();
-
-        if (error) throw new Error('Erro ao salvar implemento: ' + error.message);
+        // 1. Banco primeiro: atualiza se já existe, senão cria
+        let impSalvo;
+        if (impId) {
+          const { data, error } = await db.from('implementos').update({
+            nome,
+            descricao,
+            autor: getAutor()
+          }).eq('id', impId).select().single();
+          if (error) throw new Error('Erro ao editar implemento: ' + error.message);
+          impSalvo = data;
+        } else {
+          const { data, error } = await db.from('implementos').insert({
+            nome,
+            descricao,
+            autor: getAutor()
+          }).select().single();
+          if (error) throw new Error('Erro ao salvar implemento: ' + error.message);
+          impSalvo = data;
+        }
 
         // 2. Upload foto equipamento
         const updates = {};
@@ -1112,7 +1131,7 @@
           await db.from('implementos').update(updates).eq('id', impSalvo.id);
         }
 
-        await registrarAtividade('Fazenda TC', `Adicionou implemento: ${nome}`);
+        await registrarAtividade('Fazenda TC', `${impId ? 'Editou' : 'Adicionou'} implemento: ${nome}`);
         fecharModal('modal-implemento');
         await carregarTudo();
         alert('✅ Implemento salvo com sucesso!');
