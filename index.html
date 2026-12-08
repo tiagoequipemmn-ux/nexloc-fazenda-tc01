@@ -55,6 +55,8 @@
         </button>
       </form>
       <p class="text-xs text-gray-400 mt-5">NexLoc: (68) 98107-5100 / (68) 99996-0155</p>
+      <p class="text-xs text-gray-400 mt-2">Se travar ao entrar, toque em <button onclick="localStorage.clear(); location.reload();" class="underline font-bold text-gray-500">limpar login salvo</button> e tente de novo.</p>
+      <p id="login-status" class="text-xs text-gray-400 mt-1"></p>
     </div>
   </div>
 
@@ -876,6 +878,8 @@
       if (token && Date.now() < expira) {
         iniciarApp();
       }
+      const statusEl = document.getElementById('login-status');
+      if (statusEl) statusEl.textContent = window.supabase ? 'Banco conectado. Versão do app: ' + new Date(document.lastModified).toLocaleDateString('pt-BR') : 'Aviso: biblioteca do banco ainda não carregou — aguarde a internet.';
     });
 
     document.getElementById('form-login').addEventListener('submit', async (e) => {
@@ -888,13 +892,23 @@
       erroEl.classList.add('hidden');
       btn.disabled = true;
       btn.textContent = 'Verificando senha...';
+      if (!window.supabase) {
+        erroEl.textContent = 'Erro: a biblioteca do banco não carregou. Verifique a internet e recarregue a página.';
+        erroEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Entrar no Aplicativo';
+        return;
+      }
 
       try {
         const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        const { data, error } = await tempClient.rpc('equipe_entrar', { senha });
+        const rpcPromise = tempClient.rpc('equipe_entrar', { senha });
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Tempo esgotado (15s) — o banco não respondeu. Verifique a internet e tente de novo.')), 15000));
+        const { data, error } = await Promise.race([rpcPromise, timeoutPromise]);
 
         if (error || !data) {
-          throw new Error(error?.message || 'Senha da equipe incorreta.');
+          const msg = error?.message || 'Senha da equipe incorreta.';
+          throw new Error(/senha/i.test(msg) ? 'Senha da equipe incorreta. Confira a senha da equipe (não a sua senha pessoal).' : msg);
         }
 
         // O RPC pode retornar string direta ou objeto { token: "..." }
