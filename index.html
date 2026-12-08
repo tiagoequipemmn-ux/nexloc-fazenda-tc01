@@ -248,7 +248,7 @@
             <a href="https://agrodocai.com.br/cepea-esalq-cotacao-hoje" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">CEPEA / AgroDoc</a>
             <a href="https://www.farmnews.com.br/mercado/preco-futuro-do-boi-gordo-para-dezembro-abaixo-de-r400-por-arroba/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">FarmNews</a>
           </div>
-          <p class="text-[11px] text-gray-400 mt-2">Preços de referência do mercado físico — não são garantia de venda. Atualização manual fica salva neste aparelho; use os atalhos acima para conferir a fonte.</p>
+          <p class="text-[11px] text-gray-400 mt-2">🔄 Atualização automática ao abrir o app (quando a internet permitir). Preços de referência do mercado físico — não são garantia de venda. Atualização manual fica salva neste aparelho; use os atalhos acima para conferir a fonte.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="mudarSubFazenda('gado')" id="sub-btn-gado" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white">Gado (Marca TC)</button>
@@ -1647,7 +1647,53 @@
       try { const l = JSON.parse(localStorage.getItem('nexloc_cotacoes') || 'null'); if (l) return { ...COTACOES_PADRAO, ...l, noticias: l.noticias || COTACOES_PADRAO.noticias }; } catch (e) {}
       return COTACOES_PADRAO;
     }
+    async function atualizarCotacoesAutomatico() {
+      // Tenta buscar os preços atuais nas fontes públicas; se falhar, mantém os valores salvos
+      try {
+        const agora = new Date();
+        const ultimoAuto = Number(localStorage.getItem('nexloc_cotacoes_auto') || 0);
+        if (agora.getTime() - ultimoAuto < 6 * 3600 * 1000) return; // já atualizou nas últimas 6h
+        const busca = async (url, timeoutMs = 8000) => {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), timeoutMs);
+          try {
+            const r = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(url), { signal: ctrl.signal });
+            const j = await r.json();
+            return j.contents || '';
+          } finally { clearTimeout(t); }
+        };
+        const num = (txt) => txt ? Number(txt.replace('.', '').replace(',', '.')) : null;
+        const atual = lerCotacoes();
+        const novo = { ...atual };
+        let mudou = false, boiDoAgrolink = false;
+        try {
+          const htmlAgro = await busca('https://www.agrolink.com.br/cotacoes/boi-gordo-15kg/ac');
+          const m = htmlAgro.match(/Rio Branco \(AC\)[\s\S]{0,300}?(\d{3},\d{2})/);
+          if (m) { novo.boi_rb = num(m[1]); novo.boi_rb_data = agora.toLocaleDateString('pt-BR'); mudou = true; boiDoAgrolink = true; }
+        } catch (e) {}
+        try {
+          const htmlNA = await busca('https://www.noticiasagricolas.com.br/cotacoes/boi-gordo/');
+          const m2 = htmlNA.match(/Acre\s*\|\s*(\d{3},\d{2})\s*\|\s*(\d{3},\d{2})\s*\|\s*(\d{3},\d{2})/);
+          if (m2) {
+            if (!boiDoAgrolink) { novo.boi_rb = num(m2[1]); novo.boi_rb_data = agora.toLocaleDateString('pt-BR'); }
+            novo.vaca_rb = num(m2[3]); novo.vaca_rb_data = agora.toLocaleDateString('pt-BR'); mudou = true;
+          }
+        } catch (e) {}
+        try {
+          const htmlCepea = await busca('https://agrodocai.com.br/cepea-esalq-cotacao-hoje');
+          const m3 = htmlCepea.match(/R\$\s*(\d{3},\d{2})\s*\/@/);
+          if (m3) { novo.cepea = num(m3[1]); novo.cepea_data = agora.toLocaleDateString('pt-BR'); mudou = true; }
+        } catch (e) {}
+        if (mudou) {
+          novo.atualizado_em = agora.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' (automático)';
+          localStorage.setItem('nexloc_cotacoes', JSON.stringify(novo));
+          localStorage.setItem('nexloc_cotacoes_auto', String(agora.getTime()));
+          renderizarCotacoes();
+        }
+      } catch (e) {}
+    }
     function renderizarCotacoes() {
+      if (!window._cotAutoTentado) { window._cotAutoTentado = true; atualizarCotacoesAutomatico(); }
       const c = lerCotacoes();
       const el = document.getElementById('lista-cotacoes');
       if (!el) return;
