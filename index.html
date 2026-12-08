@@ -109,6 +109,21 @@
           </div>
         </div>
 
+        <div class="card p-4 border-2 border-red-200 bg-red-50">
+          <h2 class="font-bold text-base text-red-800 mb-3 flex items-center gap-2">
+            ⚠️ Avisos
+          </h2>
+          <div id="lista-avisos" class="space-y-2 text-sm text-gray-700">Carregando...</div>
+        </div>
+
+        <div class="card p-4">
+          <h2 class="font-bold text-base text-gray-800 mb-3 flex items-center gap-2">
+            🕐 Últimas movimentações
+          </h2>
+          <div id="lista-ultimas-mov" class="space-y-2 text-sm text-gray-600">Carregando...</div>
+          <button onclick="mudarAba('atualizacoes')" class="mt-3 w-full py-2 rounded-xl bg-green-700 text-white font-bold text-xs">Ver todas as movimentações da equipe →</button>
+        </div>
+
         <div class="card p-4">
           <h2 class="font-bold text-base text-gray-800 mb-3 flex items-center gap-2">
             <i class="fa-solid fa-wrench text-amber-500"></i> Próximas Manutenções
@@ -645,7 +660,50 @@
     // =========================================================================
     // RENDER: PAINEL
     // =========================================================================
+    function renderizarAvisos() {
+      const avisos = [];
+      // Manutenções vencidas / próximas
+      state.sistemas.forEach(s => {
+        const maq = state.maquinas.find(m => m.id === s.maquina_id);
+        const faltam = (Number(s.ultima_troca || 0) + Number(s.intervalo_horas || 250)) - Number(maq?.horimetro || 0);
+        if (faltam <= 0) avisos.push({ txt: `🔴 ${maq?.codigo || ''} • ${s.nome}: manutenção vencida há ${Math.abs(faltam).toFixed(0)}h`, grave: true });
+        else if (faltam <= 50) avisos.push({ txt: `🟡 ${maq?.codigo || ''} • ${s.nome}: faltam ${faltam.toFixed(0)}h para a manutenção`, grave: false });
+      });
+      // Revisões de implementos
+      const hoje = new Date(); hoje.setHours(0,0,0,0);
+      state.implementos.forEach(imp => {
+        const linhas = (imp.observacoes || '').split('\n');
+        const prox = (linhas.find(x => x.startsWith('Próxima revisão:')) || '').slice('Próxima revisão:'.length).trim();
+        if (!prox) { avisos.push({ txt: `⚪ ${imp.nome}: sem data de próxima revisão`, grave: false }); return; }
+        const dias = Math.round((new Date(prox + 'T00:00:00') - hoje) / 86400000);
+        if (dias < 0) avisos.push({ txt: `🔴 ${imp.nome}: revisão vencida há ${Math.abs(dias)} dia(s)`, grave: true });
+        else if (dias === 0) avisos.push({ txt: `🟡 ${imp.nome}: revisão vence hoje`, grave: false });
+        else if (dias <= 30) avisos.push({ txt: `🟡 ${imp.nome}: revisão em ${dias} dia(s)`, grave: false });
+      });
+      // Lançamentos da fazenda pendentes
+      const pendentes = state.fazenda.filter(f => (f.status || f.pago === false) && f.status !== 'Pago');
+      if (pendentes.length) avisos.push({ txt: `🟡 Fazenda TC: ${pendentes.length} lançamento(s) pendente(s)`, grave: false });
+      const el = document.getElementById('lista-avisos');
+      if (!el) return;
+      el.innerHTML = avisos.length ? avisos.map(a => `<div class="p-2.5 rounded-xl ${a.grave ? 'bg-red-100 text-red-800 font-bold' : 'bg-amber-50 text-gray-800'}">${a.txt}</div>`).join('') : '<p class="text-green-700 font-bold">✅ Nenhum aviso — tudo em dia.</p>';
+      const badge = document.getElementById('badge-notif');
+      if (badge) badge.classList.toggle('hidden', !avisos.some(a => a.grave) && !state.atividades.length);
+    }
+
+    function renderizarUltimasMovimentacoes() {
+      const el = document.getElementById('lista-ultimas-mov');
+      if (!el) return;
+      const ultimas = (state.atividades || []).slice(0, 8);
+      el.innerHTML = ultimas.map(a => `
+        <div class="flex justify-between items-start bg-gray-50 p-2.5 rounded-xl">
+          <div><span class="font-bold text-green-800">${a.autor || 'Equipe'}</span> <span class="text-xs bg-gray-100 px-2 py-0.5 rounded">${a.area || 'Geral'}</span><p class="text-gray-700 mt-0.5">${a.mensagem}</p></div>
+          <span class="text-[11px] text-gray-400 whitespace-nowrap ml-2">${a.created_at ? new Date(a.created_at).toLocaleString('pt-BR') : ''}</span>
+        </div>`).join('') || '<p class="text-gray-400">Nenhuma movimentação registrada ainda.</p>';
+    }
+
     function renderizarPainel() {
+      renderizarAvisos();
+      renderizarUltimasMovimentacoes();
       const totalServicos = state.servicos.reduce((acc, s) => acc + Number(s.valor || s.custo || 0), 0);
       const totalCustos = state.custos.reduce((acc, c) => acc + Number(c.valor || 0), 0);
       const totalFrota = totalServicos + totalCustos;
