@@ -93,22 +93,43 @@
       <!-- ABA 1: PAINEL -->
       <section id="aba-painel" class="space-y-4">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div class="card p-4 border-l-4 border-amber-500">
-            <p class="text-xs text-gray-500 font-semibold">Custos Frota</p>
-            <p id="kpi-frota" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+          <div class="card p-4 border-l-4 border-green-600 cursor-pointer" onclick="mudarAba('financeiro')">
+            <p class="text-xs text-gray-500 font-semibold">Receita NexLoc (Mês)</p>
+            <p id="kpi-receita" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+            <p id="kpi-receita-det" class="text-[11px] text-gray-500 mt-0.5">Mensal: R$ 0 | Horas: R$ 0 | Guincho: R$ 0</p>
           </div>
-          <div class="card p-4 border-l-4 border-green-600">
-            <p class="text-xs text-gray-500 font-semibold">Fazenda TC</p>
-            <p id="kpi-fazenda" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+          <div class="card p-4 border-l-4 border-amber-500 cursor-pointer" onclick="mudarAba('financeiro')">
+            <p class="text-xs text-gray-500 font-semibold">Custos Frota & Operação</p>
+            <p id="kpi-custos-mes" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+            <p id="kpi-custos-det" class="text-[11px] text-gray-500 mt-0.5">NexLoc: R$ 0 | Fazenda: R$ 0</p>
           </div>
           <div class="card p-4 border-l-4 border-blue-600">
-            <p class="text-xs text-gray-500 font-semibold">Total Geral</p>
-            <p id="kpi-geral" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+            <p class="text-xs text-gray-500 font-semibold">Saldo / Margem do Mês</p>
+            <p id="kpi-saldo" class="text-xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+            <p id="kpi-saldo-det" class="text-[11px] text-gray-500 mt-0.5">—</p>
           </div>
           <div class="card p-4 border-l-4 border-purple-600">
-            <p class="text-xs text-gray-500 font-semibold">Frota Ativa</p>
+            <p class="text-xs text-gray-500 font-semibold">Frota & Operação Hoje</p>
             <p id="kpi-maquinas" class="text-xl font-extrabold text-gray-900 mt-1">0 máquinas</p>
+            <p id="kpi-maquinas-det" class="text-[11px] text-gray-500 mt-0.5">—</p>
           </div>
+        </div>
+
+        <div class="card p-4">
+          <h2 class="font-bold text-base text-gray-800 mb-3">📋 Operação do Dia</h2>
+          <div class="flex gap-2 mb-3 text-xs font-bold">
+            <button onclick="filtrarOperacao('todos')" id="op-tab-todos" class="px-3 py-1.5 rounded-full bg-green-700 text-white">Todos</button>
+            <button onclick="filtrarOperacao('mensal')" id="op-tab-mensal" class="px-3 py-1.5 rounded-full bg-gray-200 text-gray-800">Mensal</button>
+            <button onclick="filtrarOperacao('hora')" id="op-tab-hora" class="px-3 py-1.5 rounded-full bg-gray-200 text-gray-800">Por Hora</button>
+            <button onclick="filtrarOperacao('guincho')" id="op-tab-guincho" class="px-3 py-1.5 rounded-full bg-gray-200 text-gray-800">Guincho</button>
+          </div>
+          <div id="lista-operacao" class="space-y-2 text-sm text-gray-700">Carregando...</div>
+        </div>
+
+        <div class="card p-4">
+          <h2 class="font-bold text-base text-gray-800 mb-3">🛠️ Agenda Técnica & Logística</h2>
+          <div id="lista-agenda-painel" class="space-y-2 text-sm text-gray-700">Carregando...</div>
+          <button onclick="mudarAba('servicos')" class="mt-3 w-full py-2 rounded-xl bg-amber-500 text-gray-900 font-bold text-xs">+ Novo agendamento (mecânico / guincho)</button>
         </div>
 
         <div class="card p-4 border-2 border-red-200 bg-red-50">
@@ -153,15 +174,46 @@
         <div id="lista-maquinas" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- ABA 3: CUSTOS -->
-      <section id="aba-custos" class="hidden space-y-4">
+      <!-- ABA 3: SERVIÇOS -->
+      <section id="aba-servicos" class="hidden space-y-4">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="abrirModalHoras()" class="bg-green-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Lançar Horas</button>
+          <button onclick="abrirModalGuincho()" class="bg-amber-500 text-gray-900 font-bold px-4 py-2 rounded-xl text-sm shadow">+ Frete Guincho</button>
+          <button onclick="abrirModalAgenda()" class="bg-blue-600 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Agendar Mecânico / Guincho</button>
+          <button onclick="abrirModalContrato()" class="bg-purple-600 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Contrato Mensal</button>
+        </div>
+        <div class="card p-4">
+          <h2 class="font-bold text-base text-gray-800 mb-3">⏱️ Trabalhos por Hora</h2>
+          <div id="lista-horas" class="space-y-2 text-sm text-gray-700">Carregando...</div>
+        </div>
+        <div class="card p-4">
+          <h2 class="font-bold text-base text-gray-800 mb-3">🚛 Transportes com Guincho</h2>
+          <div id="lista-guinchos" class="space-y-2 text-sm text-gray-700">Carregando...</div>
+        </div>
+        <div class="card p-4">
+          <h2 class="font-bold text-base text-gray-800 mb-3">📅 Contratos Mensais</h2>
+          <div id="lista-contratos" class="space-y-2 text-sm text-gray-700">Carregando...</div>
+        </div>
+        <div class="card p-4">
+          <h2 class="font-bold text-base text-gray-800 mb-3">🛠️ Agenda Técnica & Logística</h2>
+          <div id="lista-agenda" class="space-y-2 text-sm text-gray-700">Carregando...</div>
+        </div>
+      </section>
+
+      <!-- ABA 4: FINANCEIRO -->
+      <section id="aba-financeiro" class="hidden space-y-4">
         <div class="flex justify-between items-center">
-          <h2 class="text-lg font-extrabold text-gray-900">Custos da Frota</h2>
+          <h2 class="text-lg font-extrabold text-gray-900">Financeiro</h2>
           <button onclick="abrirModalCusto()" class="bg-green-700 hover:bg-green-800 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">
             + Lançar Custo
           </button>
         </div>
+        <div class="card p-4">
+          <h3 class="font-bold text-gray-800 mb-2">💰 Receitas por modalidade (mês)</h3>
+          <div id="resumo-receitas" class="space-y-1.5 text-sm text-gray-700"></div>
+        </div>
 
+        <h3 class="font-bold text-gray-800">Custos da Frota</h3>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="resumo-categorias-custo"></div>
         <div id="lista-custos" class="space-y-2"></div>
       </section>
@@ -287,17 +339,106 @@
         <button onclick="mudarAba('maquinas')" id="nav-maquinas" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
           <i class="fa-solid fa-tractor text-base"></i><span>Máquinas</span>
         </button>
-        <button onclick="mudarAba('custos')" id="nav-custos" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
-          <i class="fa-solid fa-gas-pump text-base"></i><span>Custos</span>
+        <button onclick="mudarAba('servicos')" id="nav-servicos" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
+          <i class="fa-solid fa-screwdriver-wrench text-base"></i><span>Serviços</span>
         </button>
         <button onclick="mudarAba('fazenda')" id="nav-fazenda" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
           <i class="fa-solid fa-cow text-base"></i><span>Fazenda TC</span>
         </button>
-        <button onclick="mudarAba('atualizacoes')" id="nav-atualizacoes" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
-          <i class="fa-solid fa-clock-rotate-left text-base"></i><span>Equipe</span>
+        <button onclick="mudarAba('financeiro')" id="nav-financeiro" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
+          <i class="fa-solid fa-sack-dollar text-base"></i><span>Financeiro</span>
         </button>
       </div>
     </nav>
+  </div>
+
+  <!-- MODAL LANÇAR HORAS -->
+  <div id="modal-horas" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">⏱️ Lançar Horas Trabalhadas</h3>
+        <button onclick="fecharModal('modal-horas')" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+      <form id="form-horas" class="space-y-3">
+        <input type="text" id="horas-cliente" required placeholder="Cliente / Obra" class="w-full p-2.5 border rounded-xl text-sm" />
+        <select id="horas-maquina" class="w-full p-2.5 border rounded-xl text-sm"></select>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-xs font-bold text-gray-600">Data</label><input type="date" id="horas-data" required class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="text-xs font-bold text-gray-600">Valor da hora (R$)</label><input type="number" id="horas-valor-hora" step="0.01" min="0" required placeholder="0,00" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="text-xs font-bold text-gray-600">Horímetro inicial</label><input type="number" id="horas-hi" step="0.1" min="0" required class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="text-xs font-bold text-gray-600">Horímetro final</label><input type="number" id="horas-hf" step="0.1" min="0" required class="w-full p-2.5 border rounded-xl text-sm" /></div>
+        </div>
+        <p id="horas-total-prev" class="text-sm font-bold text-green-800"></p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">💾 Salvar horas</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL FRETE GUINCHO -->
+  <div id="modal-guincho" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">🚛 Frete / Transporte com Guincho</h3>
+        <button onclick="fecharModal('modal-guincho')" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+      <form id="form-guincho" class="space-y-3">
+        <select id="guincho-maquina" class="w-full p-2.5 border rounded-xl text-sm"></select>
+        <input type="text" id="guincho-origem" required placeholder="Origem (ex: Pátio NexLoc)" class="w-full p-2.5 border rounded-xl text-sm" />
+        <input type="text" id="guincho-destino" required placeholder="Destino (ex: Obra Cliente / Fazenda TC)" class="w-full p-2.5 border rounded-xl text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-xs font-bold text-gray-600">Data e hora</label><input type="datetime-local" id="guincho-data-hora" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="text-xs font-bold text-gray-600">Valor do frete (R$)</label><input type="number" id="guincho-valor" step="0.01" min="0" required placeholder="0,00" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <input type="text" id="guincho-motorista" placeholder="Motorista responsável" class="w-full p-2.5 border rounded-xl text-sm" />
+          <input type="tel" id="guincho-telefone" placeholder="WhatsApp do motorista" class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 text-gray-900 font-bold text-sm">💾 Salvar transporte</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL AGENDA TÉCNICA -->
+  <div id="modal-agenda" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">📅 Agendar Mecânico / Guincho</h3>
+        <button onclick="fecharModal('modal-agenda')" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+      <form id="form-agenda" class="space-y-3">
+        <select id="agenda-tipo" class="w-full p-2.5 border rounded-xl text-sm"><option>Mecânico</option><option>Guincho</option></select>
+        <select id="agenda-maquina" class="w-full p-2.5 border rounded-xl text-sm"></select>
+        <input type="text" id="agenda-servico" required placeholder="Serviço (ex: Revisão 250h, Troca de mangueira, Socorro em campo)" class="w-full p-2.5 border rounded-xl text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-xs font-bold text-gray-600">Data e hora</label><input type="datetime-local" id="agenda-data-hora" required class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <input type="text" id="agenda-local" placeholder="Local / Obra" class="w-full p-2.5 border rounded-xl text-sm" />
+          <input type="text" id="agenda-responsavel" placeholder="Responsável (mecânico/motorista)" class="w-full p-2.5 border rounded-xl text-sm" />
+          <input type="tel" id="agenda-telefone" placeholder="WhatsApp do responsável" class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+        <textarea id="agenda-obs" rows="2" placeholder="Observações (defeito, peças necessárias...)" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+        <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm">💾 Salvar agendamento</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CONTRATO MENSAL -->
+  <div id="modal-contrato" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">📄 Contrato de Aluguel Mensal</h3>
+        <button onclick="fecharModal('modal-contrato')" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+      <form id="form-contrato" class="space-y-3">
+        <input type="text" id="contrato-cliente" required placeholder="Cliente" class="w-full p-2.5 border rounded-xl text-sm" />
+        <input type="text" id="contrato-obra" placeholder="Obra / Local" class="w-full p-2.5 border rounded-xl text-sm" />
+        <select id="contrato-maquina" class="w-full p-2.5 border rounded-xl text-sm"></select>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-xs font-bold text-gray-600">Valor mensal (R$)</label><input type="number" id="contrato-valor" step="0.01" min="0" required placeholder="0,00" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="text-xs font-bold text-gray-600">Dia do vencimento</label><input type="number" id="contrato-dia" min="1" max="31" required placeholder="Ex: 10" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="text-xs font-bold text-gray-600">Início</label><input type="date" id="contrato-inicio" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <select id="contrato-status" class="w-full p-2.5 border rounded-xl text-sm"><option>Ativo</option><option>Pago</option><option>Encerrado</option></select>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-purple-600 text-white font-bold text-sm">💾 Salvar contrato</button>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL EDITAR / CADASTRAR MÁQUINA (COM UPLOAD NATIVO CORRIGIDO) -->
@@ -874,6 +1015,10 @@
       gadoEventos: [],
       atividades: [],
       usuarios: [],
+      contratos: [],
+      trabalhosHora: [],
+      guinchos: [],
+      agenda: [],
       signedUrls: {}
     };
 
@@ -1055,9 +1200,8 @@
       document.getElementById('header-usuario').textContent = getAutor() + ' (' + getPerfil() + ')';
       // Filtro de menus por perfil: Operador só vê Painel e Máquinas
       const ehOperador = getPerfil() === 'Operador';
-      document.getElementById('nav-custos').style.display = ehOperador ? 'none' : '';
+      document.getElementById('nav-financeiro').style.display = ehOperador ? 'none' : '';
       document.getElementById('nav-fazenda').style.display = ehOperador ? 'none' : '';
-      document.getElementById('nav-atualizacoes').style.display = ehOperador ? 'none' : '';
 
       carregarUsuarios().then(renderizarUsuarios);
       carregarTudo();
@@ -1120,7 +1264,7 @@
     async function carregarTudo(mostrarFeedback = false) {
       initSupabaseClient();
       const [
-        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resCheck
+        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resCheck, resContratos, resHoras, resGuinchos, resAgenda
       ] = await Promise.all([
         db.from('maquinas').select('*').order('codigo'),
         db.from('sistemas_manutencao').select('*'),
@@ -1132,6 +1276,10 @@
         db.from('gado_grupos').select('*'),
         db.from('gado_eventos').select('*').order('created_at', { ascending: false }),
         db.from('atividades').select('*').order('created_at', { ascending: false }).limit(30),
+        db.from('contratos').select('*').order('created_at', { ascending: false }),
+        db.from('trabalhos_hora').select('*').order('data', { ascending: false }).limit(100),
+        db.from('transportes_guincho').select('*').order('data_hora', { ascending: false }).limit(100),
+        db.from('agenda_tecnica').select('*').order('data_hora', { ascending: false }).limit(100),
         db.from('checklists').select('*').order('data', { ascending: false }).limit(100)
       ]);
 
@@ -1146,6 +1294,10 @@
       state.gadoEventos = resGadoE.data || [];
       state.atividades = resAtiv.data || [];
       state.checklists = resCheck.data || [];
+      state.contratos = resContratos.data || [];
+      state.trabalhosHora = resHoras.data || [];
+      state.guinchos = resGuinchos.data || [];
+      state.agenda = resAgenda.data || [];
       // Filtro por perfil: Operador só vê as máquinas vinculadas a ele, sem financeiro nem Fazenda
       if (getPerfil() === 'Operador') {
         const eu = state.usuarios.find(u => u.nome === getAutor());
@@ -1174,6 +1326,9 @@
       await renderizarFazenda();
       renderizarAtividades();
       renderizarUsuarios();
+      renderizarOperacao();
+      renderizarAgendaPainel();
+      renderizarServicos();
     }
 
     // =========================================================================
@@ -1260,15 +1415,26 @@
     function renderizarPainel() {
       renderizarAvisos();
       renderizarUltimasMovimentacoes();
-      const totalServicos = state.servicos.reduce((acc, s) => acc + Number(s.valor || s.custo || 0), 0);
-      const totalCustos = state.custos.reduce((acc, c) => acc + Number(c.valor || 0), 0);
-      const totalFrota = totalServicos + totalCustos;
-      const totalFazenda = state.fazenda.reduce((acc, f) => acc + Number(f.valor || 0), 0);
+      const r = calcularReceitaMes();
+      const hoje = new Date();
+      const mesAtual = hoje.getMonth(), anoAtual = hoje.getFullYear();
+      const noMes = (d) => { const x = new Date(String(d).slice(0, 10) + 'T00:00:00'); return x.getMonth() === mesAtual && x.getFullYear() === anoAtual; };
+      const custosNexLocMes = state.custos.filter(c => c.data && noMes(c.data)).reduce((a, c) => a + Number(c.valor || 0), 0);
+      const custosFazMes = state.fazenda.filter(f => f.data && noMes(f.data)).reduce((a, f) => a + Number(f.valor || 0), 0);
+      const saldo = r.total - custosNexLocMes - custosFazMes;
+      const aReceber = state.contratos.filter(c => c.status === 'Ativo').reduce((a, c) => a + Number(c.valor_mensal || 0), 0);
 
-      document.getElementById('kpi-frota').textContent = formatarMoeda(totalFrota);
-      document.getElementById('kpi-fazenda').textContent = formatarMoeda(totalFazenda);
-      document.getElementById('kpi-geral').textContent = formatarMoeda(totalFrota + totalFazenda);
+      document.getElementById('kpi-receita').textContent = formatarMoeda(r.total);
+      document.getElementById('kpi-receita-det').textContent = `Mensal: ${formatarMoeda(r.mensal)} | Horas: ${formatarMoeda(r.horas)} | Guincho: ${formatarMoeda(r.guincho)}`;
+      document.getElementById('kpi-custos-mes').textContent = formatarMoeda(custosNexLocMes + custosFazMes);
+      document.getElementById('kpi-custos-det').textContent = `NexLoc: ${formatarMoeda(custosNexLocMes)} | Fazenda: ${formatarMoeda(custosFazMes)}`;
+      document.getElementById('kpi-saldo').textContent = formatarMoeda(saldo);
+      document.getElementById('kpi-saldo').className = 'text-xl font-extrabold mt-1 ' + (saldo >= 0 ? 'text-green-700' : 'text-red-600');
+      document.getElementById('kpi-saldo-det').textContent = saldo >= 0 ? `Mês positivo • A receber (mensal): ${formatarMoeda(aReceber)}` : `Mês negativo • A receber (mensal): ${formatarMoeda(aReceber)}`;
+      const contratosAtivos = state.contratos.filter(c => c.status === 'Ativo').length;
+      const agendaHoje = state.agenda.filter(a => a.data_hora && String(a.data_hora).slice(0, 10) === hoje.toISOString().slice(0, 10)).length;
       document.getElementById('kpi-maquinas').textContent = `${state.maquinas.length} máquina(s)`;
+      document.getElementById('kpi-maquinas-det').textContent = `${contratosAtivos} em contrato mensal • ${agendaHoje} agendamento(s) hoje`;
 
       // Próximas manutenções
       const manutEl = document.getElementById('lista-proximas-manut');
@@ -1301,6 +1467,222 @@
         </div>`;
       }).join('');
     }
+
+    // =========================================================================
+    // OPERAÇÃO DO DIA / SERVIÇOS / AGENDA / FINANCEIRO
+    // =========================================================================
+    function mesAtualStr() { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`; }
+    function calcularReceitaMes() {
+      const m = mesAtualStr();
+      const mensal = state.contratos.filter(c => c.status === 'Ativo').reduce((a, c) => a + Number(c.valor_mensal || 0), 0);
+      const horas = state.trabalhosHora.filter(t => String(t.data || '').slice(0, 7) === m).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+      const guincho = state.guinchos.filter(g => String(g.data_hora || '').slice(0, 7) === m).reduce((a, g) => a + Number(g.valor || 0), 0);
+      return { mensal, horas, guincho, total: mensal + horas + guincho };
+    }
+    function nomeMaquina(id) { const m = state.maquinas.find(x => x.id === id); return m ? `${m.codigo || ''} ${m.marca_modelo || m.nome || ''}`.trim() : '—'; }
+    function waLink(telefone, msg) {
+      const d = String(telefone || '').replace(/\D/g, '');
+      if (!d) return null;
+      const num = d.length <= 11 ? '55' + d : d;
+      return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+    }
+    function statusContrato(c) {
+      if (c.status === 'Pago') return '✅ Pago';
+      if (c.status === 'Encerrado') return 'Encerrado';
+      const hoje = new Date().getDate();
+      const falta = Number(c.dia_vencimento || 1) - hoje;
+      if (falta < 0) return '🔴 Vencido';
+      if (falta === 0) return '🟡 Vence hoje';
+      if (falta <= 3) return `🟡 Vence em ${falta} dia(s)`;
+      return '🟢 Ativo';
+    }
+    window._filtroOperacao = 'todos';
+    function filtrarOperacao(f) {
+      window._filtroOperacao = f;
+      ['todos', 'mensal', 'hora', 'guincho'].forEach(x => {
+        const b = document.getElementById('op-tab-' + x);
+        if (b) b.className = 'px-3 py-1.5 rounded-full ' + (x === f ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-800');
+      });
+      renderizarOperacao();
+    }
+    function renderizarOperacao() {
+      const el = document.getElementById('lista-operacao');
+      if (!el) return;
+      const f = window._filtroOperacao || 'todos';
+      const hojeStr = new Date().toISOString().slice(0, 10);
+      const inicioSemana = new Date(); inicioSemana.setDate(inicioSemana.getDate() - inicioSemana.getDay());
+      const iniSemStr = inicioSemana.toISOString().slice(0, 10);
+      const partes = [];
+      if (f === 'todos' || f === 'mensal') {
+        partes.push('<p class="font-extrabold text-gray-800 pt-1">📄 Aluguel Mensal</p>');
+        partes.push(state.contratos.length ? state.contratos.map(c => `<div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl"><div><span class="font-bold">${c.cliente}</span>${c.obra ? ' • ' + c.obra : ''}<br><span class="text-gray-500">${nomeMaquina(c.maquina_id)} • Venc. dia ${c.dia_vencimento}</span></div><div class="text-right font-bold">${formatarMoeda(c.valor_mensal)}<br><span class="text-xs">${statusContrato(c)}</span></div></div>`).join('') : '<p class="text-gray-400">Nenhum contrato mensal.</p>');
+      }
+      if (f === 'todos' || f === 'hora') {
+        const horasHoje = state.trabalhosHora.filter(t => String(t.data).slice(0, 10) === hojeStr);
+        const horasSem = state.trabalhosHora.filter(t => String(t.data).slice(0, 10) >= iniSemStr);
+        const soma = (arr) => arr.reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)), 0);
+        const val = (arr) => arr.reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+        partes.push(`<p class="font-extrabold text-gray-800 pt-1">⏱️ Trabalhos por Hora — hoje ${soma(horasHoje).toFixed(1)}h • semana ${soma(horasSem).toFixed(1)}h • a faturar ${formatarMoeda(val(state.trabalhosHora.filter(t => String(t.data || '').slice(0, 7) === mesAtualStr())))}</p>`);
+        partes.push(horasHoje.length ? horasHoje.map(t => `<div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl"><div><span class="font-bold">${t.cliente}</span><br><span class="text-gray-500">${nomeMaquina(t.maquina_id)} • ${Number(t.horimetro_inicial || 0).toFixed(1)}h → ${Number(t.horimetro_final || 0).toFixed(1)}h</span></div><div class="text-right font-bold">${(Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)).toFixed(1)}h<br><span class="text-xs">${formatarMoeda((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0))}</span></div></div>`).join('') : '<p class="text-gray-400">Nenhum trabalho por hora hoje.</p>');
+      }
+      if (f === 'todos' || f === 'guincho') {
+        partes.push('<p class="font-extrabold text-gray-800 pt-1">🚛 Transportes com Guincho</p>');
+        partes.push(state.guinchos.length ? state.guinchos.map(g => `<div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl"><div><span class="font-bold">${g.origem} → ${g.destino}</span><br><span class="text-gray-500">${nomeMaquina(g.maquina_id)}${g.motorista ? ' • ' + g.motorista : ''}${g.data_hora ? ' • ' + new Date(g.data_hora).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span></div><div class="text-right font-bold">${formatarMoeda(g.valor)}<br><span class="text-xs">${g.status}</span></div></div>`).join('') : '<p class="text-gray-400">Nenhum transporte com guincho.</p>');
+      }
+      el.innerHTML = partes.join('');
+    }
+    function cardAgenda(a) {
+      const m = nomeMaquina(a.maquina_id);
+      const quando = a.data_hora ? new Date(a.data_hora).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+      let msg;
+      if (a.tipo === 'Guincho') {
+        msg = `NexLoc Transportes — Ordem de Serviço\nData/Hora: ${quando}\nEquipamento: ${m}\nRetirada: ${a.local || ''}\nEntrega: ${a.observacoes || ''}\nContato no local: ${a.responsavel || getAutor()}`;
+      } else {
+        msg = `NexLoc Manutenção — Agendamento\nData/Hora: ${quando}\nMáquina: ${m}\nServiço: ${a.servico}\nLocal: ${a.local || ''}${a.observacoes ? '\nObs: ' + a.observacoes : ''}`;
+      }
+      const link = waLink(a.telefone, msg);
+      const proxStatus = a.status === 'Agendado' ? 'Em rota' : (a.status === 'Em rota' ? 'Concluído' : 'Agendado');
+      return `<div class="bg-gray-50 p-2.5 rounded-xl">
+        <div class="flex justify-between items-start gap-2">
+          <div><span class="font-bold">${a.tipo === 'Guincho' ? '🚛' : '🔧'} ${a.servico}</span> <span class="text-xs font-bold ${a.status === 'Concluído' ? 'text-green-700' : 'text-amber-600'}">(${a.status})</span><br>
+          <span class="text-gray-500">${m} • ${quando}${a.local ? ' • ' + a.local : ''}${a.responsavel ? ' • ' + a.responsavel : ''}${a.observacoes ? '<br>' + a.observacoes : ''}</span></div>
+        </div>
+        <div class="flex gap-2 mt-2">
+          ${link ? `<a href="${link}" target="_blank" class="flex-1 text-center py-2 rounded-xl bg-green-600 text-white font-bold text-xs">💬 WhatsApp</a>` : '<span class="flex-1 text-center py-2 rounded-xl bg-gray-200 text-gray-500 font-bold text-xs">Sem WhatsApp cadastrado</span>'}
+          <button onclick="avancarStatusAgenda('${a.id}', '${proxStatus}')" class="flex-1 py-2 rounded-xl bg-amber-500 text-gray-900 font-bold text-xs">→ ${proxStatus}</button>
+        </div>
+      </div>`;
+    }
+    function renderizarAgendaPainel() {
+      const el = document.getElementById('lista-agenda-painel');
+      if (!el) return;
+      const proximos = state.agenda.filter(a => a.status !== 'Concluído').slice(0, 5);
+      el.innerHTML = proximos.length ? proximos.map(cardAgenda).join('') : '<p class="text-gray-400">Nenhum agendamento pendente.</p>';
+    }
+    function renderizarServicos() {
+      const elH = document.getElementById('lista-horas');
+      if (elH) {
+        const m = mesAtualStr();
+        const totMes = state.trabalhosHora.filter(t => String(t.data || '').slice(0, 7) === m).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
+        elH.innerHTML = `<p class="font-bold text-green-800 mb-2">A faturar no mês: ${formatarMoeda(totMes)}</p>` + (state.trabalhosHora.length ? state.trabalhosHora.slice(0, 15).map(t => `<div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl"><div><span class="font-bold">${t.cliente}</span><br><span class="text-gray-500">${nomeMaquina(t.maquina_id)} • ${String(t.data).slice(0, 10).split('-').reverse().join('/')} • ${Number(t.horimetro_inicial || 0).toFixed(1)}h → ${Number(t.horimetro_final || 0).toFixed(1)}h</span></div><div class="text-right font-bold">${(Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)).toFixed(1)}h<br><span class="text-xs">${formatarMoeda((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0))}</span></div></div>`).join('') : '<p class="text-gray-400">Nenhum trabalho por hora lançado.</p>');
+      }
+      const elG = document.getElementById('lista-guinchos');
+      if (elG) elG.innerHTML = state.guinchos.length ? state.guinchos.map(g => `<div class="bg-gray-50 p-2.5 rounded-xl"><div class="flex justify-between items-start gap-2"><div><span class="font-bold">${g.origem} → ${g.destino}</span><br><span class="text-gray-500">${nomeMaquina(g.maquina_id)}${g.motorista ? ' • ' + g.motorista : ''}${g.data_hora ? ' • ' + new Date(g.data_hora).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span></div><div class="text-right font-bold">${formatarMoeda(g.valor)}<br><span class="text-xs">${g.status}</span></div></div>${g.telefone ? `<a href="${waLink(g.telefone, 'NexLoc Transportes — Ordem de Serviço\nData/Hora: ' + (g.data_hora ? new Date(g.data_hora).toLocaleString('pt-BR') : '') + '\nEquipamento: ' + nomeMaquina(g.maquina_id) + '\nRetirada: ' + g.origem + '\nEntrega: ' + g.destino + '\nContato no local: ' + getAutor())}" target="_blank" class="block text-center mt-2 py-2 rounded-xl bg-green-600 text-white font-bold text-xs">💬 WhatsApp do motorista</a>` : ''}</div>`).join('') : '<p class="text-gray-400">Nenhum transporte com guincho.</p>';
+      const elC = document.getElementById('lista-contratos');
+      if (elC) elC.innerHTML = state.contratos.length ? state.contratos.map(c => `<div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl"><div><span class="font-bold">${c.cliente}</span>${c.obra ? ' • ' + c.obra : ''}<br><span class="text-gray-500">${nomeMaquina(c.maquina_id)} • Venc. dia ${c.dia_vencimento}${c.data_inicio ? ' • desde ' + String(c.data_inicio).slice(0, 10).split('-').reverse().join('/') : ''}</span></div><div class="text-right font-bold">${formatarMoeda(c.valor_mensal)}/mês<br><span class="text-xs">${statusContrato(c)}</span></div></div>`).join('') : '<p class="text-gray-400">Nenhum contrato mensal.</p>';
+      const elA = document.getElementById('lista-agenda');
+      if (elA) elA.innerHTML = state.agenda.length ? state.agenda.map(cardAgenda).join('') : '<p class="text-gray-400">Nenhum agendamento.</p>';
+      const elR = document.getElementById('resumo-receitas');
+      if (elR) {
+        const r = calcularReceitaMes();
+        elR.innerHTML = `<div class="flex justify-between"><span>📄 Mensal</span><b>${formatarMoeda(r.mensal)}</b></div><div class="flex justify-between"><span>⏱️ Por Hora</span><b>${formatarMoeda(r.horas)}</b></div><div class="flex justify-between"><span>🚛 Guincho</span><b>${formatarMoeda(r.guincho)}</b></div><div class="flex justify-between border-t pt-1 font-extrabold"><span>Total do mês</span><b>${formatarMoeda(r.total)}</b></div>`;
+      }
+    }
+    async function avancarStatusAgenda(id, novo) {
+      const { error } = await db.from('agenda_tecnica').update({ status: novo }).eq('id', id);
+      if (error) return alert('Erro ao atualizar: ' + error.message);
+      await registrarAtividade('Serviços', `Agenda ${novo}`);
+      await carregarTudo();
+    }
+    function preencherSelectMaquinas(ids) {
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = state.maquinas.map(m => `<option value="${m.id}">${m.codigo || ''} — ${m.marca_modelo || m.nome || ''}</option>`).join('');
+      });
+    }
+    function abrirModalHoras() {
+      preencherSelectMaquinas(['horas-maquina']);
+      document.getElementById('horas-data').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('modal-horas').classList.remove('hidden');
+    }
+    function abrirModalGuincho() {
+      if (getPerfil() === 'Operador') return alert('Só Dono ou Master lança frete de guincho.');
+      preencherSelectMaquinas(['guincho-maquina']);
+      document.getElementById('modal-guincho').classList.remove('hidden');
+    }
+    function abrirModalAgenda() {
+      if (getPerfil() === 'Operador') return alert('Só Dono ou Master cria agendamento.');
+      preencherSelectMaquinas(['agenda-maquina']);
+      document.getElementById('modal-agenda').classList.remove('hidden');
+    }
+    function abrirModalContrato() {
+      if (getPerfil() === 'Operador') return alert('Só Dono ou Master cadastra contrato mensal.');
+      preencherSelectMaquinas(['contrato-maquina']);
+      document.getElementById('modal-contrato').classList.remove('hidden');
+    }
+    document.getElementById('form-horas').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const hi = Number(document.getElementById('horas-hi').value), hf = Number(document.getElementById('horas-hf').value);
+      if (hf < hi) return alert('Horímetro final menor que o inicial.');
+      const { error } = await db.from('trabalhos_hora').insert({
+        cliente: document.getElementById('horas-cliente').value.trim(),
+        maquina_id: document.getElementById('horas-maquina').value,
+        data: document.getElementById('horas-data').value,
+        horimetro_inicial: hi, horimetro_final: hf,
+        valor_hora: Number(document.getElementById('horas-valor-hora').value || 0),
+        autor: getAutor()
+      });
+      if (error) return alert('Erro ao salvar horas: ' + error.message);
+      await registrarAtividade('Serviços', `Lançou ${(hf - hi).toFixed(1)}h por hora (${document.getElementById('horas-cliente').value.trim()})`);
+      fecharModal('modal-horas');
+      e.target.reset();
+      await carregarTudo();
+    });
+    document.getElementById('form-guincho').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await db.from('transportes_guincho').insert({
+        maquina_id: document.getElementById('guincho-maquina').value,
+        origem: document.getElementById('guincho-origem').value.trim(),
+        destino: document.getElementById('guincho-destino').value.trim(),
+        data_hora: document.getElementById('guincho-data-hora').value || null,
+        valor: Number(document.getElementById('guincho-valor').value || 0),
+        motorista: document.getElementById('guincho-motorista').value.trim(),
+        telefone: document.getElementById('guincho-telefone').value.trim(),
+        autor: getAutor()
+      });
+      if (error) return alert('Erro ao salvar transporte: ' + error.message);
+      await registrarAtividade('Serviços', `Lançou frete guincho ${document.getElementById('guincho-origem').value.trim()} → ${document.getElementById('guincho-destino').value.trim()}`);
+      fecharModal('modal-guincho');
+      e.target.reset();
+      await carregarTudo();
+    });
+    document.getElementById('form-agenda').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await db.from('agenda_tecnica').insert({
+        tipo: document.getElementById('agenda-tipo').value,
+        maquina_id: document.getElementById('agenda-maquina').value,
+        servico: document.getElementById('agenda-servico').value.trim(),
+        data_hora: document.getElementById('agenda-data-hora').value || null,
+        local: document.getElementById('agenda-local').value.trim(),
+        responsavel: document.getElementById('agenda-responsavel').value.trim(),
+        telefone: document.getElementById('agenda-telefone').value.trim(),
+        observacoes: document.getElementById('agenda-obs').value.trim(),
+        autor: getAutor()
+      });
+      if (error) return alert('Erro ao salvar agendamento: ' + error.message);
+      await registrarAtividade('Serviços', `Agendou ${document.getElementById('agenda-tipo').value}: ${document.getElementById('agenda-servico').value.trim()}`);
+      fecharModal('modal-agenda');
+      e.target.reset();
+      await carregarTudo();
+    });
+    document.getElementById('form-contrato').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await db.from('contratos').insert({
+        cliente: document.getElementById('contrato-cliente').value.trim(),
+        obra: document.getElementById('contrato-obra').value.trim(),
+        maquina_id: document.getElementById('contrato-maquina').value,
+        valor_mensal: Number(document.getElementById('contrato-valor').value || 0),
+        dia_vencimento: Number(document.getElementById('contrato-dia').value || 1),
+        data_inicio: document.getElementById('contrato-inicio').value || null,
+        status: document.getElementById('contrato-status').value,
+        autor: getAutor()
+      });
+      if (error) return alert('Erro ao salvar contrato: ' + error.message);
+      await registrarAtividade('Serviços', `Cadastrou contrato mensal ${document.getElementById('contrato-cliente').value.trim()}`);
+      fecharModal('modal-contrato');
+      e.target.reset();
+      await carregarTudo();
+    });
 
     // =========================================================================
     // RENDER & SALVAMENTO: MÁQUINAS (REGRA BANCO PRIMEIRO -> FOTO DEPOIS)
@@ -2532,18 +2914,19 @@
     // NAVEGAÇÃO ENTRE ABAS E MODAIS
     // =========================================================================
     function mudarAba(aba) {
-      if (getPerfil() === 'Operador' && ['custos', 'fazenda', 'atualizacoes'].includes(aba)) {
-        alert('Seu perfil de Operador só acessa Painel e Máquinas.');
+      if (getPerfil() === 'Operador' && ['financeiro', 'fazenda', 'atualizacoes'].includes(aba)) {
+        alert('Seu perfil de Operador só acessa Painel, Máquinas e Serviços.');
         return;
       }
-      ['painel', 'maquinas', 'custos', 'fazenda', 'atualizacoes'].forEach(nome => {
-        document.getElementById(`aba-${nome}`).classList.add('hidden');
-        document.getElementById(`nav-${nome}`).classList.remove('tab-active');
-        document.getElementById(`nav-${nome}`).classList.add('text-gray-600');
+      ['painel', 'maquinas', 'servicos', 'financeiro', 'fazenda', 'atualizacoes'].forEach(nome => {
+        const sec = document.getElementById(`aba-${nome}`);
+        if (sec) sec.classList.add('hidden');
+        const nav = document.getElementById(`nav-${nome}`);
+        if (nav) { nav.classList.remove('tab-active'); nav.classList.add('text-gray-600'); }
       });
       document.getElementById(`aba-${aba}`).classList.remove('hidden');
-      document.getElementById(`nav-${aba}`).classList.add('tab-active');
-      document.getElementById(`nav-${aba}`).classList.remove('text-gray-600');
+      const navAtivo = document.getElementById(`nav-${aba}`);
+      if (navAtivo) { navAtivo.classList.add('tab-active'); navAtivo.classList.remove('text-gray-600'); }
       if (aba === 'atualizacoes') document.getElementById('badge-notif').classList.add('hidden');
     }
 
