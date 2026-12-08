@@ -344,6 +344,10 @@
           <input type="date" id="imp-rev-proxima" class="w-full p-2.5 border rounded-xl text-sm" />
         </div>
         <div>
+          <label class="block text-xs font-bold text-gray-600">Serviço para fazer — Opcional</label>
+          <input type="text" id="imp-servico" placeholder="Ex: trocar facas, apertar parafusos..." class="w-full p-2.5 border rounded-xl text-sm" />
+        </div>
+        <div>
           <label class="block text-xs font-bold text-gray-600">Notas de serviços — Opcional</label>
           <textarea id="imp-notas-servico" rows="2" placeholder="Ex: troca de faca, solda, revisão feita..." class="w-full p-2.5 border rounded-xl text-sm"></textarea>
         </div>
@@ -1050,13 +1054,37 @@
       const impCards = await Promise.all(state.implementos.map(async (imp) => {
         const urlEquip = await obterUrlAssinada(imp.foto_url || imp.foto_equipamento_url);
         const urlNota = await obterUrlAssinada(imp.nota_url || imp.foto_nota_url);
+        const obsImp = imp.observacoes || imp.descricao || '';
+        const linhasImp = obsImp.split('\n');
+        const pegaImp = (rotulo) => { const l = linhasImp.find(x => x.startsWith(rotulo)); return l ? l.slice(rotulo.length).trim() : ''; };
+        const proxRev = pegaImp('Próxima revisão:');
+        const ultRev = pegaImp('Última revisão:');
+        const servicoFazer = pegaImp('Serviço para fazer:') || pegaImp('Notas de serviço:');
+        let statusRev = '', corRev = 'bg-gray-100 text-gray-700';
+        if (proxRev) {
+          const hoje = new Date(); hoje.setHours(0,0,0,0);
+          const dataRev = new Date(proxRev + 'T00:00:00');
+          const dias = Math.round((dataRev - hoje) / 86400000);
+          if (dias < 0) { statusRev = `⚠️ Revisão vencida há ${Math.abs(dias)} dia(s)`; corRev = 'bg-red-100 text-red-800'; }
+          else if (dias === 0) { statusRev = '⚠️ Revisão vence hoje'; corRev = 'bg-amber-100 text-amber-800'; }
+          else if (dias <= 30) { statusRev = `Revisão em dia — faltam ${dias} dia(s)`; corRev = 'bg-green-100 text-green-800'; }
+          else { statusRev = `Revisão em dia — faltam ${dias} dia(s)`; corRev = 'bg-green-100 text-green-800'; }
+        } else if (ultRev) {
+          statusRev = `Última revisão: ${ultRev} — sem próxima data`;
+        } else {
+          statusRev = 'Sem data de revisão';
+        }
         return `<div class="card p-3 space-y-2">
           ${urlEquip ? `<img src="${urlEquip}" class="w-full h-36 object-cover rounded-xl border" />` : ''}
           <div class="flex justify-between items-center">
             <h4 class="font-extrabold text-gray-900">${imp.nome}</h4>
             ${urlNota ? `<a href="${urlNota}" target="_blank" class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-lg">Ver Nota</a>` : ''}
           </div>
-          <p class="text-xs text-gray-500 whitespace-pre-line">${imp.descricao || imp.observacoes || ''}</p>
+          <div class="text-xs font-bold px-2.5 py-1.5 rounded-lg ${corRev}">${statusRev}</div>
+          ${ultRev ? `<p class="text-xs text-gray-600">Última revisão: ${ultRev}</p>` : ''}
+          ${proxRev ? `<p class="text-xs text-gray-600">Próxima revisão: ${proxRev}</p>` : ''}
+          ${servicoFazer ? `<p class="text-xs text-gray-800 bg-amber-50 border border-amber-200 p-2 rounded-lg"><b>🔧 Serviço para fazer:</b> ${servicoFazer}</p>` : ''}
+          <p class="text-xs text-gray-500 whitespace-pre-line">${obsImp}</p>
           <button onclick="abrirModalImplemento('${imp.id}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold text-xs">✏️ Editar / Foto</button>
         </div>`;
       }));
@@ -1088,12 +1116,13 @@
         document.getElementById('imp-nome').value = imp.nome || '';
         const obs = imp.observacoes || '';
         const linhas = obs.split('\n');
-        document.getElementById('imp-desc').value = linhas.filter(l => !l.startsWith('Gasto:') && !l.startsWith('Última revisão:') && !l.startsWith('Próxima revisão:') && !l.startsWith('Notas de serviço:')).join('\n').trim();
+        document.getElementById('imp-desc').value = linhas.filter(l => !l.startsWith('Gasto:') && !l.startsWith('Última revisão:') && !l.startsWith('Próxima revisão:') && !l.startsWith('Serviço para fazer:') && !l.startsWith('Notas de serviço:')).join('\n').trim();
         const pega = (rotulo) => { const l = linhas.find(x => x.startsWith(rotulo)); return l ? l.slice(rotulo.length).trim() : ''; };
         const gastoTxt = pega('Gasto:').replace('R$', '').trim();
         document.getElementById('imp-gasto').value = gastoTxt || '';
         document.getElementById('imp-rev-ultima').value = pega('Última revisão:') || '';
         document.getElementById('imp-rev-proxima').value = pega('Próxima revisão:') || '';
+        document.getElementById('imp-servico').value = pega('Serviço para fazer:') || '';
         document.getElementById('imp-notas-servico').value = pega('Notas de serviço:') || '';
       }
       document.getElementById('modal-implemento').classList.remove('hidden');
@@ -1113,12 +1142,14 @@
       const revUltima = document.getElementById('imp-rev-ultima').value;
       const revProxima = document.getElementById('imp-rev-proxima').value;
       const notasServico = document.getElementById('imp-notas-servico').value.trim();
+      const servicoFazer = document.getElementById('imp-servico').value.trim();
       // A tabela implementos só tem a coluna 'observacoes' (não 'descricao'):
       // gastos, revisão e notas de serviço vão nela, como linhas opcionais.
       const partesObs = [descricao];
       if (gastoVal) partesObs.push('Gasto: R$ ' + Number(gastoVal).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
       if (revUltima) partesObs.push('Última revisão: ' + revUltima);
       if (revProxima) partesObs.push('Próxima revisão: ' + revProxima);
+      if (servicoFazer) partesObs.push('Serviço para fazer: ' + servicoFazer);
       if (notasServico) partesObs.push('Notas de serviço: ' + notasServico);
       const observacoes = partesObs.filter(Boolean).join('\n');
       const fileEquip = document.getElementById('imp-foto-equip').files?.[0];
