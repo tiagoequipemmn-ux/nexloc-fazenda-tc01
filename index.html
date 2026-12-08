@@ -251,14 +251,14 @@
           <p class="text-[11px] text-gray-400 mt-2">Preços de referência do mercado físico — não são garantia de venda. Atualização manual fica salva neste aparelho; use os atalhos acima para conferir a fonte.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="mudarSubFazenda('lancamentos')" id="sub-btn-lancamentos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white">Despesas & Serviços</button>
+          <button onclick="mudarSubFazenda('gado')" id="sub-btn-gado" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white">Gado (Marca TC)</button>
+          <button onclick="mudarSubFazenda('lancamentos')" id="sub-btn-lancamentos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Despesas & Serviços</button>
           <button onclick="mudarSubFazenda('implementos')" id="sub-btn-implementos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Implementos (Fotos)</button>
           <button onclick="mudarSubFazenda('lotes')" id="sub-btn-lotes" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Lotes de Campo</button>
-          <button onclick="mudarSubFazenda('gado')" id="sub-btn-gado" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Gado (Marca TC)</button>
         </div>
 
         <!-- Sub-aba Lançamentos Fazenda -->
-        <div id="sub-fazenda-lancamentos" class="space-y-3">
+        <div id="sub-fazenda-lancamentos" class="hidden space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-gray-800">Lançamentos Fazenda TC</h3>
             <button onclick="abrirModalFazenda()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Lançamento</button>
@@ -285,7 +285,7 @@
         </div>
 
         <!-- Sub-aba Gado -->
-        <div id="sub-fazenda-gado" class="hidden space-y-3">
+        <div id="sub-fazenda-gado" class="space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-gray-800">Rebanho TC</h3>
             <div class="flex gap-2">
