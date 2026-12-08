@@ -454,6 +454,18 @@
     </div>
   </div>
 
+  <div id="modal-aviso" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">⚠️ Aviso</h3>
+        <button onclick="fecharModal('modal-aviso')" class="text-gray-400 text-xl">&times;</button>
+      </div>
+      <p id="aviso-texto" class="text-sm text-gray-800 font-bold"></p>
+      <button onclick="irParaAviso()" class="w-full py-3 rounded-xl bg-amber-500 text-gray-900 font-bold text-sm">Ir até o produto →</button>
+      <button onclick="ignorarAviso()" class="w-full py-3 rounded-xl bg-gray-200 text-gray-800 font-bold text-sm">Ignorar este aviso</button>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // CONFIGURAÇÃO DO SUPABASE (BANCO ORIGINAL DO PROJETO NEXLOC & FAZENDA TC)
@@ -661,37 +673,70 @@
     // RENDER: PAINEL
     // =========================================================================
     function renderizarAvisos() {
-      const avisos = [];
+      const ignorados = JSON.parse(localStorage.getItem('avisosIgnorados') || '[]');
+      const todos = [];
       // Manutenções vencidas / próximas
       state.sistemas.forEach(s => {
         const maq = state.maquinas.find(m => m.id === s.maquina_id);
-        const faltam = (Number(s.ultima_troca || 0) + Number(s.intervalo_horas || 250)) - Number(maq?.horimetro || 0);
-        if (faltam <= 0) avisos.push({ txt: `🔴 ${maq?.codigo || ''} • ${s.nome}: manutenção vencida há ${Math.abs(faltam).toFixed(0)}h`, grave: true });
-        else if (faltam <= 50) avisos.push({ txt: `🟡 ${maq?.codigo || ''} • ${s.nome}: faltam ${faltam.toFixed(0)}h para a manutenção`, grave: false });
+        const faltam = (Number(s.ultima_troca_h ?? s.ultima_troca ?? 0) + Number(s.intervalo_horas || 250)) - Number(maq?.horimetro || 0);
+        if (faltam <= 0) todos.push({ chave: 'manut-' + s.id, tipo: 'maquina', alvo: maq?.id, txt: `🔴 ${maq?.codigo || ''} • ${s.nome}: manutenção vencida há ${Math.abs(faltam).toFixed(0)}h`, grave: true });
+        else if (faltam <= 50) todos.push({ chave: 'manut-' + s.id, tipo: 'maquina', alvo: maq?.id, txt: `🟡 ${maq?.codigo || ''} • ${s.nome}: faltam ${faltam.toFixed(0)}h para a manutenção`, grave: false });
       });
       // Revisões de implementos
       const hoje = new Date(); hoje.setHours(0,0,0,0);
       state.implementos.forEach(imp => {
         const linhas = (imp.observacoes || '').split('\n');
         const prox = (linhas.find(x => x.startsWith('Próxima revisão:')) || '').slice('Próxima revisão:'.length).trim();
-        if (!prox) { avisos.push({ txt: `⚪ ${imp.nome}: sem data de próxima revisão`, grave: false }); return; }
+        if (!prox) { todos.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `⚪ ${imp.nome}: sem data de próxima revisão`, grave: false }); return; }
         const dias = Math.round((new Date(prox + 'T00:00:00') - hoje) / 86400000);
-        if (dias < 0) avisos.push({ txt: `🔴 ${imp.nome}: revisão vencida há ${Math.abs(dias)} dia(s)`, grave: true });
-        else if (dias === 0) avisos.push({ txt: `🟡 ${imp.nome}: revisão vence hoje — está para vencer`, grave: false });
-        else if (dias <= 15) avisos.push({ txt: `🟡 ${imp.nome}: revisão vence em ${dias} dia(s) — está para vencer`, grave: false });
+        if (dias < 0) todos.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `🔴 ${imp.nome}: revisão vencida há ${Math.abs(dias)} dia(s)`, grave: true });
+        else if (dias === 0) todos.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `🟡 ${imp.nome}: revisão vence hoje — está para vencer`, grave: false });
+        else if (dias <= 15) todos.push({ chave: 'rev-' + imp.id, tipo: 'implemento', alvo: imp.id, txt: `🟡 ${imp.nome}: revisão vence em ${dias} dia(s) — está para vencer`, grave: false });
       });
       // Lançamentos da fazenda pendentes
       const pendentes = state.fazenda.filter(f => (f.status || f.pago === false) && f.status !== 'Pago');
-      if (pendentes.length) avisos.push({ txt: `🟡 Fazenda TC: ${pendentes.length} lançamento(s) pendente(s)`, grave: false });
+      if (pendentes.length) todos.push({ chave: 'fazenda-pendentes', tipo: 'fazenda', alvo: '', txt: `🟡 Fazenda TC: ${pendentes.length} lançamento(s) pendente(s)`, grave: false });
+      const avisos = todos.filter(a => !ignorados.includes(a.chave));
+      const nIgnorados = todos.length - avisos.length;
       const el = document.getElementById('lista-avisos');
       if (!el) return;
-      el.innerHTML = avisos.length ? avisos.map(a => `<div class="p-2.5 rounded-xl ${a.grave ? 'bg-red-100 text-red-800 font-bold' : 'bg-amber-50 text-gray-800'}">${a.txt}</div>`).join('') : '<p class="text-green-700 font-bold">✅ Nenhum aviso — tudo em dia.</p>';
+      el.innerHTML = (avisos.length ? avisos.map((a, i) => `<button onclick="abrirAviso(${i})" class="block w-full text-left p-2.5 rounded-xl ${a.grave ? 'bg-red-100 text-red-800 font-bold' : 'bg-amber-50 text-gray-800'}">${a.txt} <span class="float-right">›</span></button>`).join('') : '<p class="text-green-700 font-bold">✅ Nenhum aviso — tudo em dia.</p>') + (nIgnorados ? `<button onclick="mostrarAvisosIgnorados()" class="text-xs text-gray-500 underline mt-1">${nIgnorados} aviso(s) ignorado(s) — mostrar novamente</button>` : '');
+      window._avisosAtuais = avisos;
       const badge = document.getElementById('badge-notif');
       if (badge) {
         const nAvisos = avisos.length;
         badge.classList.toggle('hidden', nAvisos === 0);
         badge.textContent = nAvisos > 9 ? '9+' : String(nAvisos);
       }
+    }
+
+    function abrirAviso(i) {
+      const a = (window._avisosAtuais || [])[i];
+      if (!a) return;
+      window._avisoAtual = a;
+      document.getElementById('aviso-texto').textContent = a.txt;
+      document.getElementById('modal-aviso').classList.remove('hidden');
+    }
+    function irParaAviso() {
+      const a = window._avisoAtual;
+      fecharModal('modal-aviso');
+      if (!a) return;
+      if (a.tipo === 'maquina') { mudarAba('maquinas'); if (a.alvo) abrirDetalhesMaquina(a.alvo); }
+      else if (a.tipo === 'implemento') { mudarAba('fazenda'); if (a.alvo) abrirModalImplemento(a.alvo); }
+      else if (a.tipo === 'fazenda') { mudarAba('fazenda'); }
+    }
+    function ignorarAviso() {
+      const a = window._avisoAtual;
+      fecharModal('modal-aviso');
+      if (!a) return;
+      const ignorados = JSON.parse(localStorage.getItem('avisosIgnorados') || '[]');
+      if (!ignorados.includes(a.chave)) ignorados.push(a.chave);
+      localStorage.setItem('avisosIgnorados', JSON.stringify(ignorados));
+      renderizarAvisos();
+    }
+    function mostrarAvisosIgnorados() {
+      localStorage.removeItem('avisosIgnorados');
+      renderizarAvisos();
     }
 
     function renderizarUltimasMovimentacoes() {
@@ -726,7 +771,7 @@
         manutEl.innerHTML = state.sistemas.map(s => {
           const maq = state.maquinas.find(m => m.id === s.maquina_id);
           const horAtual = Number(maq?.horimetro || 0);
-          const ultima = Number(s.ultima_troca || 0);
+          const ultima = Number(s.ultima_troca_h ?? s.ultima_troca ?? 0);
           const interv = Number(s.intervalo_horas || 250);
           const prox = ultima + interv;
           const faltam = prox - horAtual;
@@ -1046,6 +1091,7 @@
       if (sistemaId) {
         await db.from('sistemas_manutencao').update({
           ultima_troca: m?.horimetro || 0,
+          ultima_troca_h: m?.horimetro || 0,
           ultima_troca_data: new Date().toISOString().slice(0, 10)
         }).eq('id', sistemaId);
       }
