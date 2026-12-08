@@ -221,6 +221,20 @@
       <!-- ABA 4: FAZENDA TC -->
       <section id="aba-fazenda" class="hidden space-y-4">
         <div id="resumo-fazenda" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div class="card p-3 space-y-2">
+          <p class="text-xs font-extrabold text-gray-500">⚡ Lançamento rápido — Fazenda TC</p>
+          <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <button onclick="abrirModalFazenda('Sal / Ração')" class="px-3 py-2 rounded-xl bg-green-100 text-green-800">+ Sal / Ração</button>
+            <button onclick="abrirModalFazenda('Vacina / Remédio')" class="px-3 py-2 rounded-xl bg-blue-100 text-blue-800">+ Vacina / Remédio</button>
+            <button onclick="abrirModalFazenda('Combustível / Hora Máquina')" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-800">+ Combustível / Hora Máquina</button>
+            <button onclick="abrirModalFazenda('Cerca / Manutenção')" class="px-3 py-2 rounded-xl bg-purple-100 text-purple-800">+ Cerca / Manutenção</button>
+          </div>
+          <div class="flex items-center justify-between bg-gray-50 border rounded-xl px-3 py-1.5">
+            <button onclick="mudarMesFazenda(-1)" class="font-extrabold text-lg px-2">‹</button>
+            <span id="fazenda-mes-label" class="font-bold text-sm">Dezembro 2026</span>
+            <button onclick="mudarMesFazenda(1)" class="font-extrabold text-lg px-2">›</button>
+          </div>
+        </div>
         <div class="card p-4">
           <div class="flex justify-between items-center mb-2">
             <h2 class="font-bold text-base text-gray-800">📈 Cotações & Notícias — Mercado Pecuário</h2>
@@ -248,17 +262,6 @@
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-gray-800">Lançamentos Fazenda TC</h3>
             <button onclick="abrirModalFazenda()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Lançamento</button>
-          </div>
-          <div class="flex flex-wrap gap-2 text-xs font-bold">
-            <button onclick="abrirModalFazenda('Sal / Ração')" class="px-3 py-2 rounded-xl bg-green-100 text-green-800">+ Sal / Ração</button>
-            <button onclick="abrirModalFazenda('Vacina / Remédio')" class="px-3 py-2 rounded-xl bg-blue-100 text-blue-800">+ Vacina / Remédio</button>
-            <button onclick="abrirModalFazenda('Combustível / Hora Máquina')" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-800">+ Combustível / Hora Máquina</button>
-            <button onclick="abrirModalFazenda('Cerca / Manutenção')" class="px-3 py-2 rounded-xl bg-purple-100 text-purple-800">+ Cerca / Manutenção</button>
-          </div>
-          <div class="flex items-center justify-between bg-white border rounded-xl px-3 py-2">
-            <button onclick="mudarMesFazenda(-1)" class="font-extrabold text-lg px-2">‹</button>
-            <span id="fazenda-mes-label" class="font-bold text-sm">Dezembro 2026</span>
-            <button onclick="mudarMesFazenda(1)" class="font-extrabold text-lg px-2">›</button>
           </div>
           <div id="lista-fazenda-lanc" class="space-y-2"></div>
         </div>
