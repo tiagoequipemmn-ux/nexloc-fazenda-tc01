@@ -10,6 +10,7 @@
   <style>
     body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background-color: #f4f6f0; }
     .tab-active { background-color: #15803d; color: #ffffff; box-shadow: 0 2px 6px rgba(21,128,61,0.3); }
+    .tab-active-nexloc { background-color: #b45309; color: #ffffff; box-shadow: 0 2px 6px rgba(180,83,9,0.35); }
     .card { background: #ffffff; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; }
     /* Garante que o input file seja 100% nativo e clicável em qualquer celular Android/iOS */
     input[type="file"]::file-selector-button {
@@ -59,20 +60,20 @@
   <!-- APLICATIVO PRINCIPAL -->
   <div id="app-principal" class="hidden">
     <!-- CABEÇALHO -->
-    <header class="bg-gradient-to-r from-green-800 to-green-700 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md">
+    <header id="app-header" class="bg-gradient-to-r from-green-800 to-green-700 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md">
       <div class="max-w-5xl mx-auto flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <span class="text-2xl">🚜</span>
           <div>
             <h1 class="font-extrabold text-lg leading-tight">NexLoc & Fazenda TC</h1>
-            <p class="text-xs text-green-100">Olá, <span id="header-usuario" class="font-bold">Equipe</span> • <span id="status-sync" class="text-amber-300">● Ao vivo</span></p>
+            <p id="header-subtitulo" class="text-xs text-green-100">Olá, <span id="header-usuario" class="font-bold">Equipe</span> • <span id="status-sync" class="text-amber-300">● Ao vivo</span></p>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="carregarTudo(true)" title="Atualizar dados" class="p-2 rounded-lg bg-green-900/50 hover:bg-green-900 text-sm">
+          <button id="btn-header-atualizar" onclick="carregarTudo(true)" title="Atualizar dados" class="p-2 rounded-lg bg-green-900/50 hover:bg-green-900 text-sm">
             <i class="fa-solid fa-rotate"></i>
           </button>
-          <button onclick="irParaAvisos()" title="Ver avisos" class="relative p-2 rounded-lg bg-green-900/50 hover:bg-green-900 text-sm">
+          <button id="btn-header-sino" onclick="irParaAvisos()" title="Ver avisos" class="relative p-2 rounded-lg bg-green-900/50 hover:bg-green-900 text-sm">
             <i class="fa-solid fa-bell"></i>
             <span id="badge-notif" class="hidden absolute -top-1 -right-1 bg-amber-500 text-gray-900 text-[10px] font-black px-1.5 rounded-full">!</span>
           </button>
@@ -3463,7 +3464,7 @@
         const sec = document.getElementById(`aba-${nome}`);
         if (sec) sec.classList.add('hidden');
         const nav = document.getElementById(`nav-${nome}`);
-        if (nav) { nav.classList.remove('tab-active'); nav.classList.add('text-gray-600'); }
+        if (nav) { nav.classList.remove('tab-active'); nav.classList.remove('tab-active-nexloc'); nav.classList.add('text-gray-600'); }
       });
       document.getElementById(`aba-${aba}`).classList.remove('hidden');
       if (aba === 'servicos') aplicarFiltroServicos();
@@ -3471,6 +3472,42 @@
       const navAtivo = document.getElementById(`nav-${aba}`);
       if (navAtivo) { navAtivo.classList.add('tab-active'); navAtivo.classList.remove('text-gray-600'); }
       if (aba === 'atualizacoes') document.getElementById('badge-notif').classList.add('hidden');
+      aplicarTema(aba);
+    }
+
+    // =========================================================================
+    // TEMA POR EMPRESA — NexLoc amarelo, Fazenda TC verde
+    // =========================================================================
+    const ABAS_NEXLOC = ['painel', 'maquinas', 'servicos'];
+    function temaAtual() {
+      const aba = window._abaAtual || 'painel';
+      if (aba === 'financeiro') return window._finEmpresa === 'NexLoc' ? 'nexloc' : 'fazenda';
+      return ABAS_NEXLOC.includes(aba) ? 'nexloc' : 'fazenda';
+    }
+    function aplicarTema(aba) {
+      if (aba) window._abaAtual = aba;
+      const tema = temaAtual();
+      const header = document.getElementById('app-header');
+      if (header) header.className = tema === 'nexloc'
+        ? 'bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-gray-900 px-4 py-3.5 sticky top-0 z-30 shadow-md'
+        : 'bg-gradient-to-r from-green-800 to-green-700 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md';
+      const sub = document.getElementById('header-subtitulo');
+      if (sub) sub.className = 'text-xs ' + (tema === 'nexloc' ? 'text-amber-900' : 'text-green-100');
+      const sync = document.getElementById('status-sync');
+      if (sync) sync.className = tema === 'nexloc' ? 'text-green-800' : 'text-amber-300';
+      ['btn-header-atualizar', 'btn-header-sino'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.className = 'p-2 rounded-lg text-sm ' + (tema === 'nexloc' ? 'bg-black/10 hover:bg-black/20' : 'bg-green-900/50 hover:bg-green-900');
+      });
+      const badge = document.getElementById('badge-notif');
+      if (badge) {
+        badge.classList.remove('bg-amber-500', 'text-gray-900', 'bg-red-600', 'text-white');
+        if (tema === 'nexloc') badge.classList.add('bg-red-600', 'text-white');
+        else badge.classList.add('bg-amber-500', 'text-gray-900');
+      }
+      document.querySelectorAll('[id^="nav-"]').forEach(n => n.classList.remove('tab-active-nexloc'));
+      const navAtivo = document.getElementById('nav-' + (window._abaAtual || 'painel'));
+      if (navAtivo && tema === 'nexloc') { navAtivo.classList.remove('tab-active'); navAtivo.classList.add('tab-active-nexloc'); }
     }
 
     function mudarSubFazenda(sub) {
@@ -4006,7 +4043,7 @@
       renderizarFinanceiro();
     }
     function mudarMesFinHoje() { window._finMes = mesAtualStr(); renderizarFinanceiro(); }
-    function setFiltroFinEmpresa(e) { window._finEmpresa = e; renderizarFinanceiro(); }
+    function setFiltroFinEmpresa(e) { window._finEmpresa = e; renderizarFinanceiro(); aplicarTema(); }
     function setFiltroFinExtrato(f) { window._finExtrato = f; renderizarFinanceiro(); }
 
     async function abrirComprovanteFin(caminho) {
