@@ -221,6 +221,21 @@
       <!-- ABA 4: FAZENDA TC -->
       <section id="aba-fazenda" class="hidden space-y-4">
         <div id="resumo-fazenda" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div class="card p-4">
+          <div class="flex justify-between items-center mb-2">
+            <h2 class="font-bold text-base text-gray-800">📈 Cotações & Notícias — Mercado Pecuário</h2>
+            <button onclick="abrirModalCotacoes()" class="bg-green-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs">✏️ Atualizar</button>
+          </div>
+          <div id="lista-cotacoes" class="text-sm text-gray-700"></div>
+          <div id="lista-noticias-pecuaria" class="mt-3 space-y-1.5 text-sm"></div>
+          <div class="flex flex-wrap gap-2 mt-3 text-xs font-bold">
+            <a href="https://www.agrolink.com.br/cotacoes/boi-gordo-15kg/ac" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">Agrolink — AC</a>
+            <a href="https://www.noticiasagricolas.com.br/cotacoes/boi-gordo/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">Notícias Agrícolas</a>
+            <a href="https://agrodocai.com.br/cepea-esalq-cotacao-hoje" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">CEPEA / AgroDoc</a>
+            <a href="https://www.farmnews.com.br/mercado/preco-futuro-do-boi-gordo-para-dezembro-abaixo-de-r400-por-arroba/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">FarmNews</a>
+          </div>
+          <p class="text-[11px] text-gray-400 mt-2">Preços de referência do mercado físico — não são garantia de venda. Atualização manual fica salva neste aparelho; use os atalhos acima para conferir a fonte.</p>
+        </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="mudarSubFazenda('lancamentos')" id="sub-btn-lancamentos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white">Despesas & Serviços</button>
           <button onclick="mudarSubFazenda('implementos')" id="sub-btn-implementos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Implementos (Fotos)</button>
@@ -395,6 +410,30 @@
         <input type="text" id="uso-imp-trabalho" placeholder="Trabalho feito (ex: roçagem do Pasto 01)" class="w-full p-2.5 border rounded-xl text-sm" />
         <select id="uso-imp-maquina" class="w-full p-2.5 border rounded-xl text-sm"></select>
         <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">💾 Salvar uso</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL COTAÇÕES -->
+  <div id="modal-cotacoes" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">📈 Atualizar Cotações & Notícias</h3>
+        <button onclick="fecharModal('modal-cotacoes')" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+      </div>
+      <form id="form-cotacoes" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-xs font-bold text-gray-600">Boi Gordo — Rio Branco (R$/@)</label><input type="number" id="cot-boi-rb" step="0.01" min="0" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="text-xs font-bold text-gray-600">Vaca Gorda — Rio Branco (R$/@)</label><input type="number" id="cot-vaca-rb" step="0.01" min="0" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="text-xs font-bold text-gray-600">Novilha Gorda — Rio Branco (R$/@)</label><input type="number" id="cot-novilha-rb" step="0.01" min="0" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+          <div><label class="text-xs font-bold text-gray-600">Boi Gordo — CEPEA nacional (R$/@)</label><input type="number" id="cot-cepea" step="0.01" min="0" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+        </div>
+        <div><label class="text-xs font-bold text-gray-600">Notícias (uma por linha: título | link)</label><textarea id="cot-noticias" rows="4" class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
+        <div><label class="text-xs font-bold text-gray-600">Feed JSON (opcional — URL de um JSON com boi_rb, vaca_rb, novilha_rb, cepea e noticias)</label><input type="url" id="cot-feed-url" placeholder="https://..." class="w-full p-2.5 border rounded-xl text-sm" /></div>
+        <div class="flex gap-2">
+          <button type="button" onclick="carregarFeedCotacoes()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs">📥 Carregar do feed JSON</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-green-700 text-white font-bold text-xs">💾 Salvar cotações</button>
+        </div>
       </form>
     </div>
   </div>
@@ -1407,6 +1446,7 @@
       renderizarOperacao();
       renderizarAgendaPainel();
       renderizarServicos();
+      renderizarCotacoes();
     }
 
     // =========================================================================
@@ -1585,6 +1625,76 @@
           <div class="font-bold">${formatarMoeda(sMaq + cMaq)}</div>
         </div>`;
       }).join('');
+    }
+
+    // =========================================================================
+    // COTAÇÕES & NOTÍCIAS — MERCADO PECUÁRIO (08/12/2026, fontes na tela)
+    // =========================================================================
+    const COTACOES_PADRAO = {
+      boi_rb: 354.00, boi_rb_data: '03/12/2026', vaca_rb: 338.50, vaca_rb_data: '30/11/2026', novilha_rb: null,
+      cepea: 395.00, cepea_data: '08/12/2026', atualizado_em: '08/12/2026 15:50',
+      noticias: [
+        { titulo: 'Acre está a 53 mil abates de novo recorde histórico em exportações de carne bovina', url: 'https://clubedojornalismo.com.br/destaques/acre-esta-a-53-mil-abates-de-novo-recorde-historico-em-exportacoes-de-carne-bovina/' },
+        { titulo: 'Boi gordo bate recorde (Datagro R$ 398,30/@), mas futuro de dezembro perde força', url: 'https://seucreditodigital.com.br/boi-gordo-recorde-preco-futuro-dezembro/' },
+        { titulo: 'Boi gordo fecha novembro com poucos negócios, mas tende a subir em dezembro', url: 'https://ruralnews.agr.br/mato-grosso/pecuaria/boi-gordo-fecha-novembro-com-poucos-negocios-mas-tende-a-subir' },
+        { titulo: 'Preço futuro do boi gordo para dezembro abaixo de R$ 400/@', url: 'https://www.farmnews.com.br/mercado/preco-futuro-do-boi-gordo-para-dezembro-abaixo-de-r400-por-arroba/' }
+      ]
+    };
+    function lerCotacoes() {
+      try { const l = JSON.parse(localStorage.getItem('nexloc_cotacoes') || 'null'); if (l) return { ...COTACOES_PADRAO, ...l, noticias: l.noticias || COTACOES_PADRAO.noticias }; } catch (e) {}
+      return COTACOES_PADRAO;
+    }
+    function renderizarCotacoes() {
+      const c = lerCotacoes();
+      const el = document.getElementById('lista-cotacoes');
+      if (!el) return;
+      const fmt = (v) => v ? 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '/@' : '—';
+      el.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-green-50 border border-green-200 rounded-xl p-2.5"><p class="text-xs text-gray-500 font-semibold">🐂 Boi Gordo — Rio Branco/AC</p><p class="font-extrabold text-base">${fmt(c.boi_rb)}</p><p class="text-[11px] text-gray-500">${c.boi_rb_data || ''} • Agrolink</p></div>
+          <div class="bg-green-50 border border-green-200 rounded-xl p-2.5"><p class="text-xs text-gray-500 font-semibold">🐄 Vaca Gorda — Rio Branco/AC</p><p class="font-extrabold text-base">${fmt(c.vaca_rb)}</p><p class="text-[11px] text-gray-500">${c.vaca_rb_data || ''} • Not. Agrícolas</p></div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5"><p class="text-xs text-gray-500 font-semibold">🐮 Novilha Gorda — Rio Branco/AC</p><p class="font-extrabold text-base">${fmt(c.novilha_rb)}</p><p class="text-[11px] text-gray-500">${c.novilha_rb ? 'Atualize manualmente' : 'Sem cotação hoje — atualize manualmente'}</p></div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5"><p class="text-xs text-gray-500 font-semibold">🇧🇷 Boi Gordo — CEPEA nacional</p><p class="font-extrabold text-base">${fmt(c.cepea)}</p><p class="text-[11px] text-gray-500">${c.cepea_data || ''} • CEPEA/ESALQ</p></div>
+        </div>
+        <p class="text-[11px] text-gray-400 mt-1.5">Atualizado em: ${c.atualizado_em || '—'}</p>`;
+      const elN = document.getElementById('lista-noticias-pecuaria');
+      if (elN) elN.innerHTML = '<p class="font-bold text-gray-800">📰 Notícias da pecuária</p>' + (c.noticias || []).map(n => `<a href="${n.url}" target="_blank" class="block bg-gray-50 border rounded-xl px-2.5 py-2 text-gray-700">• ${n.titulo} <span class="text-green-700 font-bold">↗</span></a>`).join('');
+    }
+    function abrirModalCotacoes() {
+      const c = lerCotacoes();
+      document.getElementById('cot-boi-rb').value = c.boi_rb || '';
+      document.getElementById('cot-vaca-rb').value = c.vaca_rb || '';
+      document.getElementById('cot-novilha-rb').value = c.novilha_rb || '';
+      document.getElementById('cot-cepea').value = c.cepea || '';
+      document.getElementById('cot-noticias').value = (c.noticias || []).map(n => `${n.titulo} | ${n.url}`).join('\n');
+      document.getElementById('cot-feed-url').value = localStorage.getItem('nexloc_cotacoes_feed') || '';
+      document.getElementById('modal-cotacoes').classList.remove('hidden');
+    }
+    document.getElementById('form-cotacoes').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const agora = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const noticias = document.getElementById('cot-noticias').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [titulo, url] = l.split('|').map(x => x.trim()); return { titulo, url: url || '#' }; });
+      const atual = lerCotacoes();
+      const novo = { ...atual, boi_rb: Number(document.getElementById('cot-boi-rb').value) || null, vaca_rb: Number(document.getElementById('cot-vaca-rb').value) || null, novilha_rb: Number(document.getElementById('cot-novilha-rb').value) || null, cepea: Number(document.getElementById('cot-cepea').value) || null, noticias, atualizado_em: agora };
+      localStorage.setItem('nexloc_cotacoes', JSON.stringify(novo));
+      localStorage.setItem('nexloc_cotacoes_feed', document.getElementById('cot-feed-url').value.trim());
+      fecharModal('modal-cotacoes');
+      renderizarCotacoes();
+    });
+    async function carregarFeedCotacoes() {
+      const url = document.getElementById('cot-feed-url').value.trim();
+      if (!url) return alert('Cole a URL do feed JSON primeiro.');
+      try {
+        const r = await fetch(url);
+        const j = await r.json();
+        const atual = lerCotacoes();
+        const novo = { ...atual, boi_rb: j.boi_rb ?? atual.boi_rb, vaca_rb: j.vaca_rb ?? atual.vaca_rb, novilha_rb: j.novilha_rb ?? atual.novilha_rb, cepea: j.cepea ?? atual.cepea, noticias: j.noticias || atual.noticias, atualizado_em: new Date().toLocaleString('pt-BR') };
+        localStorage.setItem('nexloc_cotacoes', JSON.stringify(novo));
+        localStorage.setItem('nexloc_cotacoes_feed', url);
+        fecharModal('modal-cotacoes');
+        renderizarCotacoes();
+        alert('✅ Cotações carregadas do feed.');
+      } catch (err) { alert('Não consegui carregar o feed: ' + err.message); }
     }
 
     // =========================================================================
