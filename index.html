@@ -677,8 +677,8 @@
         if (!prox) { avisos.push({ txt: `⚪ ${imp.nome}: sem data de próxima revisão`, grave: false }); return; }
         const dias = Math.round((new Date(prox + 'T00:00:00') - hoje) / 86400000);
         if (dias < 0) avisos.push({ txt: `🔴 ${imp.nome}: revisão vencida há ${Math.abs(dias)} dia(s)`, grave: true });
-        else if (dias === 0) avisos.push({ txt: `🟡 ${imp.nome}: revisão vence hoje`, grave: false });
-        else if (dias <= 30) avisos.push({ txt: `🟡 ${imp.nome}: revisão em ${dias} dia(s)`, grave: false });
+        else if (dias === 0) avisos.push({ txt: `🟡 ${imp.nome}: revisão vence hoje — está para vencer`, grave: false });
+        else if (dias <= 15) avisos.push({ txt: `🟡 ${imp.nome}: revisão vence em ${dias} dia(s) — está para vencer`, grave: false });
       });
       // Lançamentos da fazenda pendentes
       const pendentes = state.fazenda.filter(f => (f.status || f.pago === false) && f.status !== 'Pago');
@@ -687,7 +687,11 @@
       if (!el) return;
       el.innerHTML = avisos.length ? avisos.map(a => `<div class="p-2.5 rounded-xl ${a.grave ? 'bg-red-100 text-red-800 font-bold' : 'bg-amber-50 text-gray-800'}">${a.txt}</div>`).join('') : '<p class="text-green-700 font-bold">✅ Nenhum aviso — tudo em dia.</p>';
       const badge = document.getElementById('badge-notif');
-      if (badge) badge.classList.toggle('hidden', !avisos.some(a => a.grave) && !state.atividades.length);
+      if (badge) {
+        const nAvisos = avisos.length;
+        badge.classList.toggle('hidden', nAvisos === 0);
+        badge.textContent = nAvisos > 9 ? '9+' : String(nAvisos);
+      }
     }
 
     function renderizarUltimasMovimentacoes() {
