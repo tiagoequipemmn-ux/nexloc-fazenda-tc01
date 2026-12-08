@@ -236,31 +236,15 @@
             <button onclick="mudarMesFazenda(1)" class="font-extrabold text-lg px-2">›</button>
           </div>
         </div>
-        <div class="card p-4">
-          <div class="flex justify-between items-center mb-2">
-            <h2 class="font-bold text-base text-gray-800">📈 Cotações & Notícias — Mercado Pecuário</h2>
-            <button onclick="abrirModalCotacoes()" class="bg-green-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs">✏️ Atualizar</button>
-          </div>
-          <div id="lista-cotacoes" class="text-sm text-gray-700"></div>
-          <div id="lista-noticias-pecuaria" class="mt-3 space-y-1.5 text-sm"></div>
-          <div class="flex flex-wrap gap-2 mt-3 text-xs font-bold">
-            <a href="https://www.agrolink.com.br/cotacoes/boi-gordo-15kg/ac" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">Agrolink — AC</a>
-            <a href="https://www.noticiasagricolas.com.br/cotacoes/boi-gordo/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">Notícias Agrícolas</a>
-            <a href="https://agrodocai.com.br/cepea-esalq-cotacao-hoje" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">CEPEA / AgroDoc</a>
-            <a href="https://www.farmnews.com.br/mercado/preco-futuro-do-boi-gordo-para-dezembro-abaixo-de-r400-por-arroba/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">FarmNews</a>
-          </div>
-          <p class="text-[11px] text-gray-400 mt-2">🔄 Atualização automática ao abrir o app (quando a internet permitir). Preços de referência do mercado físico — não são garantia de venda. Atualização manual fica salva neste aparelho; use os atalhos acima para conferir a fonte.</p>
-        </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="mudarSubFazenda('gado')" id="sub-btn-gado" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white">Gado (Marca TC)</button>
-          <button onclick="mudarSubFazenda('lancamentos')" id="sub-btn-lancamentos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Despesas & Serviços</button>
+          <button onclick="mudarSubFazenda('lancamentos')" id="sub-btn-lancamentos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white">Despesas & Serviços</button>
           <button onclick="mudarSubFazenda('implementos')" id="sub-btn-implementos" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Implementos (Fotos)</button>
           <button onclick="mudarSubFazenda('lotes')" id="sub-btn-lotes" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">Lotes de Campo</button>
           <button onclick="mudarSubFazenda('estoque')" id="sub-btn-estoque" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border">📦 Estoque</button>
         </div>
 
         <!-- Sub-aba Lançamentos Fazenda -->
-        <div id="sub-fazenda-lancamentos" class="hidden space-y-3">
+        <div id="sub-fazenda-lancamentos" class="space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-gray-800">Lançamentos Fazenda TC</h3>
             <button onclick="abrirModalFazenda()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Lançamento</button>
@@ -321,8 +305,16 @@
           </div>
         </div>
 
-        <!-- Sub-aba Gado -->
-        <div id="sub-fazenda-gado" class="space-y-3">
+      </section>
+
+      <!-- ABA GADO TC -->
+      <section id="aba-gado" class="hidden space-y-4">
+        <div id="resumo-gado" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div class="flex gap-2">
+          <button onclick="abrirModalCurral()" class="flex-1 bg-amber-500 text-gray-900 font-bold px-4 py-3 rounded-xl text-sm shadow">🐂 + Dia do Curral</button>
+          <button onclick="abrirModalGta()" class="flex-1 bg-green-700 text-white font-bold px-4 py-3 rounded-xl text-sm shadow">📄 + Movimentação GTA</button>
+        </div>
+        <div class="space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-gray-800">Rebanho TC</h3>
             <div class="flex gap-2">
@@ -343,6 +335,21 @@
           <button onclick="carregarExemplosGado()" class="w-full py-2.5 rounded-xl bg-blue-100 text-blue-800 font-bold text-xs">📋 Carregar exemplos — lotes e pastos numerados (Pasto 01, 02, 03)</button>
           <button onclick="abrirModalJuntar()" class="w-full py-2.5 rounded-xl bg-amber-500 text-gray-900 font-bold text-xs">🤝 Juntar todos os lotes e bois em um pasto</button>
           <div id="lista-gado" class="space-y-2"></div>
+        <div class="card p-4">
+          <div class="flex justify-between items-center mb-2">
+            <h2 class="font-bold text-base text-gray-800">📈 Cotações & Notícias — Mercado Pecuário</h2>
+            <button onclick="abrirModalCotacoes()" class="bg-green-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs">✏️ Atualizar</button>
+          </div>
+          <div id="lista-cotacoes" class="text-sm text-gray-700"></div>
+          <div id="lista-noticias-pecuaria" class="mt-3 space-y-1.5 text-sm"></div>
+          <div class="flex flex-wrap gap-2 mt-3 text-xs font-bold">
+            <a href="https://www.agrolink.com.br/cotacoes/boi-gordo-15kg/ac" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">Agrolink — AC</a>
+            <a href="https://www.noticiasagricolas.com.br/cotacoes/boi-gordo/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">Notícias Agrícolas</a>
+            <a href="https://agrodocai.com.br/cepea-esalq-cotacao-hoje" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">CEPEA / AgroDoc</a>
+            <a href="https://www.farmnews.com.br/mercado/preco-futuro-do-boi-gordo-para-dezembro-abaixo-de-r400-por-arroba/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700">FarmNews</a>
+          </div>
+          <p class="text-[11px] text-gray-400 mt-2">🔄 Atualização automática ao abrir o app (quando a internet permitir). Preços de referência do mercado físico — não são garantia de venda. Atualização manual fica salva neste aparelho; use os atalhos acima para conferir a fonte.</p>
+        </div>
           <div class="card p-3 space-y-2">
             <div class="flex justify-between items-center">
               <h3 class="font-bold text-gray-800">📄 GTAs da Fazenda</h3>
@@ -357,7 +364,6 @@
             </div>
             <div id="lista-curral" class="space-y-2 text-sm"></div>
           </div>
-        </div>
       </section>
 
       <!-- ABA 5: ATUALIZAÇÕES -->
@@ -399,21 +405,24 @@
 
     <!-- NAVEGAÇÃO INFERIOR -->
     <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 px-2 py-2 z-30 shadow-lg">
-      <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1 text-center text-[11px] font-bold">
-        <button onclick="mudarAba('painel')" id="nav-painel" class="py-2 rounded-xl tab-active flex flex-col items-center gap-1">
-          <i class="fa-solid fa-gauge-high text-base"></i><span>Painel</span>
+      <div class="max-w-5xl mx-auto grid grid-cols-6 gap-0.5 text-center text-[10px] font-bold">
+        <button onclick="mudarAba('painel')" id="nav-painel" class="py-1.5 rounded-xl tab-active flex flex-col items-center gap-0.5">
+          <i class="fa-solid fa-gauge-high text-sm"></i><span>Painel</span>
         </button>
-        <button onclick="mudarAba('maquinas')" id="nav-maquinas" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
-          <i class="fa-solid fa-tractor text-base"></i><span>Máquinas</span>
+        <button onclick="mudarAba('maquinas')" id="nav-maquinas" class="py-1.5 rounded-xl text-gray-600 flex flex-col items-center gap-0.5">
+          <i class="fa-solid fa-tractor text-sm"></i><span>Máquinas</span>
         </button>
-        <button onclick="mudarAba('servicos')" id="nav-servicos" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
-          <i class="fa-solid fa-screwdriver-wrench text-base"></i><span>Serviços</span>
+        <button onclick="mudarAba('servicos')" id="nav-servicos" class="py-1.5 rounded-xl text-gray-600 flex flex-col items-center gap-0.5">
+          <i class="fa-solid fa-screwdriver-wrench text-sm"></i><span>Serviços</span>
         </button>
-        <button onclick="mudarAba('fazenda')" id="nav-fazenda" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
-          <i class="fa-solid fa-cow text-base"></i><span>Fazenda TC</span>
+        <button onclick="mudarAba('gado')" id="nav-gado" class="py-1.5 rounded-xl text-gray-600 flex flex-col items-center gap-0.5">
+          <i class="fa-solid fa-cow text-sm"></i><span>Gado TC</span>
         </button>
-        <button onclick="mudarAba('financeiro')" id="nav-financeiro" class="py-2 rounded-xl text-gray-600 flex flex-col items-center gap-1">
-          <i class="fa-solid fa-sack-dollar text-base"></i><span>Financeiro</span>
+        <button onclick="mudarAba('fazenda')" id="nav-fazenda" class="py-1.5 rounded-xl text-gray-600 flex flex-col items-center gap-0.5">
+          <i class="fa-solid fa-leaf text-sm"></i><span>Fazenda TC</span>
+        </button>
+        <button onclick="mudarAba('financeiro')" id="nav-financeiro" class="py-1.5 rounded-xl text-gray-600 flex flex-col items-center gap-0.5">
+          <i class="fa-solid fa-sack-dollar text-sm"></i><span>Financeiro</span>
         </button>
       </div>
     </nav>
@@ -1379,6 +1388,7 @@
       const ehOperador = getPerfil() === 'Operador';
       document.getElementById('nav-financeiro').style.display = ehOperador ? 'none' : '';
       document.getElementById('nav-fazenda').style.display = ehOperador ? 'none' : '';
+      document.getElementById('nav-gado').style.display = ehOperador ? 'none' : '';
       const btnEstNexloc = document.getElementById('btn-estoque-nexloc');
       if (btnEstNexloc) btnEstNexloc.style.display = ehOperador ? 'none' : '';
 
@@ -1387,10 +1397,10 @@
       // Volta para a aba onde o usuário estava antes de atualizar/fechar
       try {
         const abaSalva = localStorage.getItem('nexloc_aba_ativa');
-        const permitidas = getPerfil() === 'Operador' ? ['painel', 'maquinas', 'servicos'] : ['painel', 'maquinas', 'servicos', 'financeiro', 'fazenda', 'atualizacoes'];
+        const permitidas = getPerfil() === 'Operador' ? ['painel', 'maquinas', 'servicos'] : ['painel', 'maquinas', 'servicos', 'gado', 'financeiro', 'fazenda', 'atualizacoes'];
         if (abaSalva && permitidas.includes(abaSalva) && abaSalva !== 'painel') mudarAba(abaSalva);
         const subSalvo = localStorage.getItem('nexloc_sub_fazenda');
-        if (subSalvo && ['lancamentos', 'implementos', 'lotes', 'gado', 'estoque'].includes(subSalvo)) mudarSubFazenda(subSalvo);
+        if (subSalvo && ['lancamentos', 'implementos', 'lotes', 'estoque'].includes(subSalvo)) mudarSubFazenda(subSalvo);
       } catch (e) {}
       assinarRealtime();
       setInterval(() => carregarTudo(false), 20000); // Sondagem de reforço a cada 20s
@@ -2728,6 +2738,17 @@
           <div class="p-1">25-36m</div><div class="p-1">${totaisFaixa['25-36M']}</div><div class="p-1">${totaisFaixa['25-36F']}</div>
           <div class="p-1">+36m</div><div class="p-1">${totaisFaixa['+36M']}</div><div class="p-1">${totaisFaixa['+36F']}</div>
         </div>`;
+      const elGado = document.getElementById('resumo-gado');
+      if (elGado) {
+        const machos = ['0-12M', '13-24M', '25-36M', '+36M'].reduce((a, k) => a + (totaisFaixa[k] || 0), 0);
+        const femeas = ['0-12F', '13-24F', '25-36F', '+36F'].reduce((a, k) => a + (totaisFaixa[k] || 0), 0);
+        const proxG = state.agenda.filter(a => a.data_hora && new Date(a.data_hora) >= new Date() && a.status !== 'Concluído').sort((a, b) => new Date(a.data_hora) - new Date(b.data_hora))[0];
+        elGado.innerHTML = `
+        <div class="card p-3 border-l-4 border-green-600"><p class="text-xs text-gray-500 font-semibold">🐂 Total de Cabeças (Marca TC)</p><p class="text-lg font-extrabold">${totalGeralFaixas} cabeças</p><p class="text-[11px] text-gray-500">Saldo GTA por faixa etária</p></div>
+        <div class="card p-3 border-l-4 border-blue-600"><p class="text-xs text-gray-500 font-semibold">♂️ Total Machos</p><p class="text-lg font-extrabold">${machos}</p><p class="text-[11px] text-gray-500">Todas as faixas</p></div>
+        <div class="card p-3 border-l-4 border-pink-500"><p class="text-xs text-gray-500 font-semibold">♀️ Total Fêmeas</p><p class="text-lg font-extrabold">${femeas}</p><p class="text-[11px] text-gray-500">Todas as faixas</p></div>
+        <div class="card p-3 border-l-4 border-purple-600"><p class="text-xs text-gray-500 font-semibold">💉 Próximo Manejo / Vacinação</p><p class="text-sm font-extrabold">${proxG ? proxG.servico : 'Nenhum agendado'}</p><p class="text-[11px] text-gray-500">${proxG ? new Date(proxG.data_hora).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (proxG.local ? ' • ' + proxG.local : '') : 'Agende na aba Serviços'}</p></div>`;
+      }
       const alertasIdade = [];
       state.gadoGrupos.forEach(g => {
         const cad = state.gadoEventos.filter(e => e.grupo_id === g.id && e.tipo === 'cadastro').sort((a, b) => new Date(b.data) - new Date(a.data))[0];
@@ -3377,11 +3398,11 @@
     // =========================================================================
     function mudarAba(aba) {
       try { localStorage.setItem('nexloc_aba_ativa', aba); } catch (e) {}
-      if (getPerfil() === 'Operador' && ['financeiro', 'fazenda', 'atualizacoes'].includes(aba)) {
+      if (getPerfil() === 'Operador' && ['financeiro', 'fazenda', 'gado', 'atualizacoes'].includes(aba)) {
         alert('Seu perfil de Operador só acessa Painel, Máquinas e Serviços.');
         return;
       }
-      ['painel', 'maquinas', 'servicos', 'financeiro', 'fazenda', 'atualizacoes'].forEach(nome => {
+      ['painel', 'maquinas', 'servicos', 'gado', 'financeiro', 'fazenda', 'atualizacoes'].forEach(nome => {
         const sec = document.getElementById(`aba-${nome}`);
         if (sec) sec.classList.add('hidden');
         const nav = document.getElementById(`nav-${nome}`);
@@ -3396,7 +3417,7 @@
 
     function mudarSubFazenda(sub) {
       try { localStorage.setItem('nexloc_sub_fazenda', sub); } catch (e) {}
-      ['lancamentos', 'implementos', 'lotes', 'gado', 'estoque'].forEach(s => {
+      ['lancamentos', 'implementos', 'lotes', 'estoque'].forEach(s => {
         document.getElementById(`sub-fazenda-${s}`).classList.add('hidden');
         document.getElementById(`sub-btn-${s}`).className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white border';
       });
