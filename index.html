@@ -83,6 +83,13 @@
         </div>
       </div>
     </header>
+    <div id="banner-demo" style="display:none" class="bg-purple-700 text-white px-3 py-2 items-center justify-between gap-2 text-xs font-bold">
+      <span>🎬 MODO DEMONSTRAÇÃO — dados fictícios, nada é salvo</span>
+      <span class="flex gap-2 shrink-0">
+        <button onclick="resetarDemo()" class="bg-white text-purple-800 px-2.5 py-1.5 rounded-lg">🔄 Resetar demo</button>
+        <button onclick="sairDemo()" class="bg-amber-400 text-gray-900 px-2.5 py-1.5 rounded-lg">Sair da demo</button>
+      </span>
+    </div>
 
     <!-- CONTEÚDO DAS ABAS -->
     <main class="max-w-5xl mx-auto p-4 space-y-5">
@@ -151,6 +158,7 @@
           <div id="lista-ultimas-mov" class="space-y-2 text-sm text-gray-600">Carregando...</div>
           <button id="btn-equipe-painel" onclick="mudarAba('atualizacoes')" class="mt-3 w-full py-3 rounded-xl bg-[#FFC300] text-gray-900 font-extrabold text-sm shadow">👥 Equipe & Usuários</button>
           <button onclick="mudarAba('atualizacoes')" class="mt-2 w-full py-2 rounded-xl bg-green-700 text-white font-bold text-xs">Ver todas as movimentações da equipe →</button>
+          <button id="btn-demo-painel" onclick="entrarDemo()" class="mt-2 w-full py-3 rounded-xl bg-purple-700 text-white font-extrabold text-sm shadow">🎬 Ver demonstração — dados fictícios</button>
         </div>
 
         <div class="card p-4">
@@ -1467,9 +1475,12 @@
       if (btnEstNexloc) btnEstNexloc.style.display = ehOperador ? 'none' : '';
       const btnEquipe = document.getElementById('btn-equipe-painel');
       if (btnEquipe) btnEquipe.style.display = ehOperador ? 'none' : '';
+      const btnDemo = document.getElementById('btn-demo-painel');
+      if (btnDemo) btnDemo.style.display = ehOperador ? 'none' : '';
 
-      carregarUsuarios().then(renderizarUsuarios);
-      carregarTudo();
+      carregarUsuarios().then(() => { if (!window._demo) renderizarUsuarios(); });
+      if (localStorage.getItem('nexloc_demo') === '1') entrarDemo();
+      else carregarTudo();
       // Volta para a aba onde o usuário estava antes de atualizar/fechar
       try {
         const abaUrl = new URLSearchParams(location.search).get('aba'); // link direto: ?aba=atualizacoes
@@ -1508,6 +1519,7 @@
     }
 
     async function registrarAtividade(area, mensagem) {
+      if (window._demo) return;
       try {
         await db.from('atividades').insert({
           autor: getAutor(),
@@ -1534,10 +1546,258 @@
       return data.signedUrl;
     }
 
+
+    // =========================================================================
+    // MODO DEMONSTRAÇÃO — dados fictícios só neste aparelho, nada vai para o banco
+    // =========================================================================
+    function gerarDadosDemo() {
+      const hoje = new Date();
+      const iso = (delta) => { const d = new Date(hoje); d.setDate(d.getDate() + delta); return d.toISOString().slice(0, 10); };
+      const isoDT = (delta, h, m) => { const d = new Date(hoje); d.setDate(d.getDate() + delta); d.setHours(h || 9, m || 0, 0, 0); return d.toISOString(); };
+      const foto = (seed) => 'https://picsum.photos/seed/' + seed + '/800/600';
+      const fotoBoi = (seed) => 'https://picsum.photos/seed/' + seed + '/400/400';
+      const m1 = 'demo-m1', m2 = 'demo-m2', m3 = 'demo-m3';
+      const l1 = 'demo-l1', l2 = 'demo-l2', l3 = 'demo-l3';
+      const g1 = 'demo-g1', g2 = 'demo-g2';
+      return {
+        maquinas: [
+          { id: m1, codigo: 'DX-01', marca_modelo: 'Caterpillar 416F', nome: 'Retroescavadeira CAT 416F', ano: 2021, horimetro: 4532.1, horimetro_data: iso(-2), foto_url: foto('nexloc-dx01') },
+          { id: m2, codigo: 'DX-02', marca_modelo: 'CASE 580N', nome: 'Retroescavadeira CASE 580N', ano: 2022, horimetro: 6120.5, horimetro_data: iso(-5), foto_url: foto('nexloc-dx02') },
+          { id: m3, codigo: 'DX-03', marca_modelo: 'Valtra BH 180', nome: 'Trator Valtra BH 180', ano: 2019, horimetro: 8940, horimetro_data: iso(-9), foto_url: foto('nexloc-dx03') }
+        ],
+        sistemas: [
+          { id: 'demo-s1', maquina_id: m1, nome: 'Óleo do Motor', ultima_troca_h: 4300, ultima_troca_data: iso(-30), intervalo_horas: 250 },
+          { id: 'demo-s2', maquina_id: m1, nome: 'Filtros de Ar', ultima_troca_h: 4100, ultima_troca_data: iso(-45), intervalo_horas: 500 },
+          { id: 'demo-s3', maquina_id: m1, nome: 'Filtros de Combustível', ultima_troca_h: 4032, ultima_troca_data: iso(-60), intervalo_horas: 500 },
+          { id: 'demo-s4', maquina_id: m1, nome: 'Transmissão', ultima_troca_h: 3532, ultima_troca_data: iso(-120), intervalo_horas: 1000 },
+          { id: 'demo-s5', maquina_id: m2, nome: 'Óleo do Motor', ultima_troca_h: 5900, ultima_troca_data: iso(-12), intervalo_horas: 250 },
+          { id: 'demo-s6', maquina_id: m2, nome: 'Filtros de Ar', ultima_troca_h: 5620, ultima_troca_data: iso(-40), intervalo_horas: 500 },
+          { id: 'demo-s7', maquina_id: m3, nome: 'Óleo do Motor', ultima_troca_h: 8700, ultima_troca_data: iso(-40), intervalo_horas: 250 },
+          { id: 'demo-s8', maquina_id: m3, nome: 'Hidráulico', ultima_troca_h: 7940, ultima_troca_data: iso(-150), intervalo_horas: 1000 }
+        ],
+        servicos: [
+          { id: 'demo-sv1', maquina_id: m1, descricao: 'Troca de óleo 15W40 + filtro de óleo', data: iso(-30), horimetro: 4300, valor: 480 },
+          { id: 'demo-sv2', maquina_id: m1, descricao: 'Troca dos filtros de ar', data: iso(-45), horimetro: 4100, valor: 320 },
+          { id: 'demo-sv3', maquina_id: m2, descricao: 'Revisão 250h — óleo e filtros', data: iso(-12), horimetro: 5900, valor: 650 },
+          { id: 'demo-sv4', maquina_id: m2, descricao: 'Remendo pneu traseiro', data: iso(-20), horimetro: 5850, valor: 60 },
+          { id: 'demo-sv5', maquina_id: m3, descricao: 'Troca de óleo do motor', data: iso(-40), horimetro: 8700, valor: 520 },
+          { id: 'demo-sv6', maquina_id: m3, descricao: 'Reparo na roçadeira — solda', data: iso(-8), horimetro: 8900, valor: 180 }
+        ],
+        custos: [
+          { id: 'demo-c1', maquina_id: m1, categoria: 'combustivel', descricao: 'Diesel — 120 L', quantidade: 1, preco_unitario: 780, data: iso(-3), autor: 'Demo' },
+          { id: 'demo-c2', maquina_id: m1, categoria: 'filtros', descricao: 'Filtro de óleo', quantidade: 1, preco_unitario: 95, data: iso(-30), autor: 'Demo' },
+          { id: 'demo-c3', maquina_id: m2, categoria: 'combustivel', descricao: 'Diesel — 200 L', quantidade: 1, preco_unitario: 1300, data: iso(-6), autor: 'Demo' },
+          { id: 'demo-c4', maquina_id: m2, categoria: 'gerais', descricao: 'Correia do alternador', quantidade: 1, preco_unitario: 210, data: iso(-15), autor: 'Demo' },
+          { id: 'demo-c5', maquina_id: m3, categoria: 'combustivel', descricao: 'Diesel — 150 L', quantidade: 1, preco_unitario: 975, data: iso(-4), autor: 'Demo' },
+          { id: 'demo-c6', maquina_id: m3, categoria: 'gerais', descricao: 'Lâmpada e fusível', quantidade: 1, preco_unitario: 45, data: iso(-10), autor: 'Demo' }
+        ],
+        implementos: [
+          { id: 'demo-i1', nome: 'Roçadeira de arrasto', observacoes: 'Próxima revisão: ' + iso(12) + '\nÚltima revisão: ' + iso(-40) + '\nServiço para fazer: Trocar facas', foto_url: foto('nexloc-rocadeira') },
+          { id: 'demo-i2', nome: 'Grade aradora', observacoes: 'Próxima revisão: ' + iso(30) + '\nÚltima revisão: ' + iso(-25), foto_url: foto('nexloc-grade') },
+          { id: 'demo-i3', nome: 'Perfuradeira de solo', observacoes: 'Próxima revisão: ' + iso(-2) + '\nÚltima revisão: ' + iso(-90) + '\nServiço para fazer: Revisar broca', foto_url: foto('nexloc-perfuradeira') },
+          { id: 'demo-i4', nome: 'Motosserra', observacoes: 'Próxima revisão: ' + iso(5) + '\nÚltima revisão: ' + iso(-15), foto_url: foto('nexloc-motosserra') },
+          { id: 'demo-i5', nome: 'Pulverizador costal', observacoes: 'Próxima revisão: ' + iso(45) + '\nÚltima revisão: ' + iso(-10), foto_url: foto('nexloc-pulverizador') }
+        ],
+        implemento_usos: [
+          { id: 'demo-iu1', implemento_id: 'demo-i1', data: iso(-6), responsavel: 'Demo Operador', descricao: 'Roçada — Pasto 1' },
+          { id: 'demo-iu2', implemento_id: 'demo-i3', data: iso(-12), responsavel: 'Demo Operador', descricao: 'Furos para cerca — Pasto 2' }
+        ],
+        lotes: [
+          { id: l1, nome: 'Pasto 1 — Xaraés', hectares: 12, capim: 'Xaraés' },
+          { id: l2, nome: 'Pasto 2 — Mombaça', hectares: 8, capim: 'Mombaça' },
+          { id: l3, nome: 'Pasto 3 — Descanso', hectares: 15, capim: 'Xaraés' }
+        ],
+        lote_manutencoes: [
+          { id: 'demo-lm1', lote_id: l1, data: iso(-6), descricao: 'Roçada do pasto' },
+          { id: 'demo-lm2', lote_id: l2, data: iso(-20), descricao: 'Adubação de cobertura' }
+        ],
+        gadoGrupos: [
+          { id: g1, nome: 'Nelore — Engorda', quantidade: 24, lote_id: l1 },
+          { id: g2, nome: 'Cruzamento — Cria', quantidade: 18, lote_id: l2 }
+        ],
+        gadoEventos: [
+          { id: 'demo-ge1', grupo_id: g1, tipo: 'cadastro', data: iso(-90), observacao: 'Categoria: Garrotes\nRaça: Nelore\nStatus: Ativo\nOrigem: Compra\nMarca TC: Sim\nObs: Lote demo\nFaixa 0-12M: 4\nFaixa 0-12F: 2\nFaixa 13-24M: 4\nFaixa 13-24F: 2\nFaixa 25-36M: 1\nFaixa 25-36F: 1\nFaixa +36M: 0\nFaixa +36F: 0' },
+          { id: 'demo-ge2', grupo_id: g2, tipo: 'cadastro', data: iso(-120), observacao: 'Categoria: Vacas\nRaça: Cruzamento\nStatus: Ativo\nOrigem: Nascidos na fazenda\nMarca TC: Sim\nObs: Lote demo\nFaixa 0-12M: 3\nFaixa 0-12F: 3\nFaixa 13-24M: 2\nFaixa 13-24F: 2\nFaixa 25-36M: 2\nFaixa 25-36F: 2\nFaixa +36M: 2\nFaixa +36F: 2' },
+          { id: 'demo-a101', grupo_id: g1, tipo: 'animal', data: iso(-80), observacao: 'Brinco: 101\nNome: Trovão\nCategoria: Garrote\nSexo: Macho\nObs: Marca TC\nFoto: ' + fotoBoi('boi-101') },
+          { id: 'demo-a102', grupo_id: g1, tipo: 'animal', data: iso(-80), observacao: 'Brinco: 102\nNome: Relâmpago\nCategoria: Garrote\nSexo: Macho\nObs: Marca TC\nFoto: ' + fotoBoi('boi-102') },
+          { id: 'demo-a103', grupo_id: g1, tipo: 'animal', data: iso(-75), observacao: 'Brinco: 103\nCategoria: Novilha\nSexo: Fêmea\nObs: Marca TC\nFoto: ' + fotoBoi('boi-103') },
+          { id: 'demo-a104', grupo_id: g1, tipo: 'animal', data: iso(-75), observacao: 'Brinco: 104\nCategoria: Bezerro\nSexo: Macho\nObs: Marca TC\nFoto: ' + fotoBoi('boi-104') },
+          { id: 'demo-a201', grupo_id: g2, tipo: 'animal', data: iso(-100), observacao: 'Brinco: 201\nNome: Estrela\nCategoria: Vaca\nSexo: Fêmea\nObs: Marca TC\nFoto: ' + fotoBoi('boi-201') },
+          { id: 'demo-a202', grupo_id: g2, tipo: 'animal', data: iso(-100), observacao: 'Brinco: 202\nCategoria: Bezerra\nSexo: Fêmea\nObs: Marca TC\nFoto: ' + fotoBoi('boi-202') },
+          { id: 'demo-a203', grupo_id: g2, tipo: 'animal', data: iso(-95), observacao: 'Brinco: 203\nCategoria: Garrote\nSexo: Macho\nObs: Marca TC\nFoto: ' + fotoBoi('boi-203') },
+          { id: 'demo-ge3', grupo_id: g1, tipo: 'sanidade', data: iso(-10), quantidade: 24, observacao: 'Vacina aftosa — 24 cab.' },
+          { id: 'demo-ge4', grupo_id: g1, tipo: 'pesagem', data: iso(-5), quantidade: 24, peso_medio: 420, observacao: 'Pesagem de rotina — média 420 kg' },
+          { id: 'demo-ge5', grupo_id: g2, tipo: 'nascimento', data: iso(-20), quantidade: 2, observacao: 'Nascimento de 2 bezerras' },
+          { id: 'demo-gta1', grupo_id: g1, tipo: 'gta', data: iso(-2), quantidade: 10, observacao: 'Nº: 987654\nSérie: AC\nUF: AC\nOperação: Entrada\nValidade: 2027-02-15\nOrigem: Fazenda Santa Rita — Rio Branco/AC\nDestino: Fazenda TC — Rio Branco/AC\nFinalidade: Engorda\nTransporte: Caminhão boiadeiro — placa QWE1A23\nBrincos: 101, 102, 103, 104\nFaixa 0-12M: 4\nFaixa 0-12F: 2\nFaixa 13-24M: 2\nFaixa 13-24F: 1\nFaixa 25-36M: 1\nFaixa 25-36F: 0\nFaixa +36M: 0\nFaixa +36F: 0' },
+          { id: 'demo-cu1', grupo_id: g1, tipo: 'curral', data: iso(-1), quantidade: 24, observacao: 'Data mov.: ' + iso(-1) + '\nPasto: Pasto 1 — Xaraés → Pasto 2 — Mombaça\nFaixa 0-12M: 8\nFaixa 0-12F: 4\nFaixa 13-24M: 6\nFaixa 13-24F: 3\nFaixa 25-36M: 2\nFaixa 25-36F: 1\nFaixa +36M: 0\nFaixa +36F: 0\nFeito: Conferência, Sanidade, Pesagem\nProduto: Ivermectina\nDose: 1 mL/50 kg\nCusto: R$ 320.00\nObs: Dia de curral demo' }
+        ],
+        contratos: [
+          { id: 'demo-ct1', cliente: 'Construtora Alfa', obra: 'Loteamento Bela Vista', maquina_id: m1, dia_vencimento: 10, valor_mensal: 8500, status: 'Ativo', data_inicio: iso(-28) },
+          { id: 'demo-ct2', cliente: 'João da Silva — Sítio Boa Esperança', obra: '', maquina_id: m2, dia_vencimento: 5, valor_mensal: 6200, status: 'Ativo', data_inicio: iso(-60) }
+        ],
+        trabalhosHora: [
+          { id: 'demo-h1', cliente: 'Construtora Alfa', maquina_id: m1, data: iso(0), horimetro_inicial: 4524.1, horimetro_final: 4532.1, valor_hora: 180, uso_interno: false },
+          { id: 'demo-h2', cliente: 'João da Silva', maquina_id: m2, data: iso(0), horimetro_inicial: 6117.0, horimetro_final: 6120.5, valor_hora: 170, uso_interno: false },
+          { id: 'demo-h3', cliente: 'Construtora Alfa', maquina_id: m1, data: iso(-1), horimetro_inicial: 4516.0, horimetro_final: 4524.1, valor_hora: 180, uso_interno: false },
+          { id: 'demo-h4', cliente: 'Fazenda TC', maquina_id: m3, data: iso(-2), horimetro_inicial: 8932, horimetro_final: 8940, valor_hora: 150, uso_interno: true }
+        ],
+        guinchos: [
+          { id: 'demo-gu1', origem: 'Pátio NexLoc', destino: 'Obra — Bairro Floresta', maquina_id: m3, motorista: 'Carlos Souza', data_hora: isoDT(0, 14), valor: 450, status: 'Em rota', telefone: '68999990001' },
+          { id: 'demo-gu2', origem: 'Fazenda TC', destino: 'Oficina — Mecânica Central', maquina_id: m2, motorista: 'Carlos Souza', data_hora: isoDT(1, 8), valor: 380, status: 'Agendado', telefone: '68999990001' }
+        ],
+        agenda: [
+          { id: 'demo-ag1', tipo: 'Mecânico', maquina_id: m1, servico: 'Revisão 250h — óleo e filtros', data_hora: isoDT(1, 9), local: 'Pátio NexLoc', telefone: '68999990002', responsavel: 'Mecânico João', observacoes: 'Levar filtros', status: 'Agendado' },
+          { id: 'demo-ag2', tipo: 'Guincho', maquina_id: m3, servico: 'Transporte do trator', data_hora: isoDT(0, 15), local: 'Pátio NexLoc', telefone: '68999990001', responsavel: 'Carlos Souza', observacoes: '', status: 'Agendado' },
+          { id: 'demo-ag3', tipo: 'Mecânico', maquina_id: m2, servico: 'Troca de correia do alternador', data_hora: isoDT(2, 10), local: 'Oficina Central', telefone: '', responsavel: 'Mecânico João', observacoes: '', status: 'Agendado' }
+        ],
+        fazenda: [
+          { id: 'demo-f1', descricao: 'Ração concentrada — 10 sacos', valor: 1250, pago: true, data: iso(-3), tipo: 'insumos' },
+          { id: 'demo-f2', descricao: 'Sal mineral — 4 sacos', valor: 520, pago: true, data: iso(-7), tipo: 'insumos' },
+          { id: 'demo-f3', descricao: 'Vacina aftosa — 30 doses', valor: 890, pago: true, data: iso(-10), tipo: 'insumos' },
+          { id: 'demo-f4', descricao: 'Combustível — 200 L diesel', valor: 1250, pago: false, data: iso(-2), tipo: 'insumos' },
+          { id: 'demo-f5', descricao: 'Cerca — arame liso 500 m', valor: 640, pago: true, data: iso(-12), tipo: 'insumos' },
+          { id: 'demo-f6', descricao: 'Frete — transporte de gado', valor: 300, pago: true, data: iso(-4), tipo: 'insumos' }
+        ],
+        checklists: [
+          { id: 'demo-ch1', maquina_id: m1, data: iso(0), autor: 'Demo Operador' },
+          { id: 'demo-ch2', maquina_id: m2, data: iso(0), autor: 'Demo Operador' }
+        ],
+        atividades: [
+          { id: 'demo-at1', autor: 'Tiago', area: 'Serviços', mensagem: 'Lançou 8.0h por hora (Construtora Alfa)', created_at: isoDT(0, 7, 30) },
+          { id: 'demo-at2', autor: 'Demo Operador', area: 'Máquinas', mensagem: 'Checklist diário da DX-01 concluído ✅', created_at: isoDT(0, 7, 5) },
+          { id: 'demo-at3', autor: 'Tiago', area: 'Financeiro', mensagem: 'Lançou custo Diesel — 120 L (R$ 780,00)', created_at: isoDT(-3, 16, 20) },
+          { id: 'demo-at4', autor: 'Demo Operador', area: 'Fazenda TC', mensagem: 'Dia do Curral em Nelore — Engorda: 24 cab. conferidas', created_at: isoDT(-1, 11, 0) },
+          { id: 'demo-at5', autor: 'Tiago', area: 'Estoque', mensagem: 'Baixa de Ração concentrada (2 sacos) → Fazenda TC', created_at: isoDT(-2, 9, 40) },
+          { id: 'demo-at6', autor: 'Tiago', area: 'Gado', mensagem: 'GTA 987654 registrada — 10 animais (Entrada)', created_at: isoDT(-2, 14, 10) }
+        ],
+        usuarios: [
+          { nome: 'Demo Operador', perfil: 'Operador', maquinas: [m1], ativo: true },
+          { nome: 'Demo Dono', perfil: 'Dono', maquinas: [], ativo: true }
+        ],
+        estoque: [
+          { id: 'demo-est1', nome: 'Ração concentrada', categoria: 'nutricao', empresa: 'Fazenda TC', unidade: 'sacos', saldo: 24, custoUnit: 89.9, minimo: 10 },
+          { id: 'demo-est2', nome: 'Sal mineral', categoria: 'nutricao', empresa: 'Fazenda TC', unidade: 'sacos', saldo: 8, custoUnit: 65, minimo: 10 },
+          { id: 'demo-est3', nome: 'Vacina aftosa', categoria: 'sanidade', empresa: 'Fazenda TC', unidade: 'doses', saldo: 30, custoUnit: 4.5, minimo: 20 },
+          { id: 'demo-est4', nome: 'Óleo 15W40', categoria: 'combustivel', empresa: 'NexLoc', unidade: 'litros', saldo: 40, custoUnit: 28, minimo: 20 },
+          { id: 'demo-est5', nome: 'Filtro de ar', categoria: 'combustivel', empresa: 'NexLoc', unidade: 'un', saldo: 3, custoUnit: 180, minimo: 2 },
+          { id: 'demo-est6', nome: 'Corda de nylon', categoria: 'material', empresa: 'Fazenda TC', unidade: 'rolos', saldo: 5, custoUnit: 45, minimo: 2, status: 'Disponível no Galpão', responsavel: 'Tiago' }
+        ],
+        estoqueMovs: [
+          { id: 'demo-mv1', itemId: 'demo-est1', itemNome: 'Ração concentrada', tipo: 'entrada', data: iso(-5), qtd: 20, unidade: 'sacos', valorUnit: 89.9, valorTotal: 1798, obs: '' },
+          { id: 'demo-mv2', itemId: 'demo-est1', itemNome: 'Ração concentrada', tipo: 'saida', data: iso(-2), qtd: 2, unidade: 'sacos', valorUnit: 89.9, valorTotal: 179.8, obs: '' },
+          { id: 'demo-mv3', itemId: 'demo-est4', itemNome: 'Óleo 15W40', tipo: 'entrada', data: iso(-8), qtd: 40, unidade: 'litros', valorUnit: 28, valorTotal: 1120, obs: '' }
+        ],
+        finManuais: [
+          { id: 'demo-fin1', data: iso(-3), empresa: 'NexLoc', tipo: 'receita', categoria: 'Locação', valor: 8500, status: 'Pago', obs: 'Contrato mensal — Construtora Alfa', vinculo: 'DX-01', vinculoId: m1 },
+          { id: 'demo-fin2', data: iso(-5), empresa: 'Fazenda TC', tipo: 'custo', categoria: 'Ração', valor: 1250, status: 'Pago', obs: 'Ração concentrada', vinculo: '', vinculoId: '' },
+          { id: 'demo-fin3', data: iso(-1), empresa: 'NexLoc', tipo: 'receita', categoria: 'Hora', valor: 1440, status: 'Pendente', obs: 'Horas — João da Silva', vinculo: '', vinculoId: '' }
+        ]
+      };
+    }
+
+    let _demoBackupLocal = null;
+    let _dbOriginalDemo = null;
+    function travarEscritasDemo() {
+      const msg = 'Modo demonstração — os dados fictícios não são salvos. Toque em "Sair da demo" para lançar dados reais.';
+      if (!_dbOriginalDemo) _dbOriginalDemo = { from: db.from.bind(db), rpc: db.rpc.bind(db), storageFrom: db.storage.from.bind(db.storage) };
+      const bloqueado = () => {
+        const r = { data: null, error: { message: msg } };
+        const fake = new Proxy({}, { get(t, prop) {
+          if (prop === 'then') return (res) => Promise.resolve(res(r));
+          if (prop === 'catch') return () => fake;
+          return (...a) => fake;
+        }});
+        return fake;
+      };
+      db.from = (tabela) => {
+        const q = _dbOriginalDemo.from(tabela);
+        ['insert', 'update', 'delete'].forEach(m => { q[m] = (...a) => bloqueado(); });
+        return q;
+      };
+      db.rpc = (...a) => {
+        const fn = a[0] || '';
+        if (/^(usuario_|senha_mestra)/.test(fn)) return Promise.resolve({ data: null, error: { message: msg } });
+        return _dbOriginalDemo.rpc(...a);
+      };
+      db.storage.from = (bucket) => {
+        const b = _dbOriginalDemo.storageFrom(bucket);
+        b.upload = async () => ({ data: null, error: { message: msg } });
+        return b;
+      };
+    }
+
+    function aplicarEstadoDemo(dados) {
+      const d = dados;
+      state.maquinas = d.maquinas; state.sistemas = d.sistemas; state.servicos = d.servicos;
+      state.custos = d.custos.map(c => ({ ...c, valor: Number(c.quantidade || 1) * Number(c.preco_unitario || 0) }));
+      state.implementos = d.implementos; state.implementoUsos = d.implemento_usos;
+      state.lotes = d.lotes; state.loteManutencoes = d.lote_manutencoes;
+      state.gadoGrupos = d.gadoGrupos; state.gadoEventos = d.gadoEventos;
+      state.contratos = d.contratos; state.trabalhosHora = d.trabalhosHora; state.guinchos = d.guinchos;
+      state.agenda = d.agenda;
+      state.fazenda = d.fazenda.map(f => ({ ...f, status: f.status || (f.pago ? 'Pago' : 'Pendente') }));
+      state.checklists = d.checklists; state.atividades = d.atividades; state.usuarios = d.usuarios;
+      localStorage.setItem('nexloc_estoque_itens', JSON.stringify(d.estoque));
+      localStorage.setItem('nexloc_estoque_movs', JSON.stringify(d.estoqueMovs));
+      localStorage.setItem('nexloc_fin_lancamentos', JSON.stringify(d.finManuais));
+    }
+
+    async function entrarDemo() {
+      window._demo = true;
+      localStorage.setItem('nexloc_demo', '1');
+      if (!_demoBackupLocal) {
+        _demoBackupLocal = {
+          estoque: localStorage.getItem('nexloc_estoque_itens'),
+          movs: localStorage.getItem('nexloc_estoque_movs'),
+          fin: localStorage.getItem('nexloc_fin_lancamentos')
+        };
+      }
+      travarEscritasDemo();
+      aplicarEstadoDemo(gerarDadosDemo());
+      const banner = document.getElementById('banner-demo');
+      if (banner) banner.style.display = 'flex';
+      mudarAba('painel');
+      await renderizarTudo();
+      const el = document.getElementById('status-sync');
+      if (el) el.textContent = '● Demonstração';
+    }
+
+    async function sairDemo() {
+      window._demo = false;
+      localStorage.removeItem('nexloc_demo');
+      _dbOriginalDemo = null;
+      const banner = document.getElementById('banner-demo');
+      if (banner) banner.style.display = 'none';
+      if (_demoBackupLocal) {
+        if (_demoBackupLocal.estoque === null) localStorage.removeItem('nexloc_estoque_itens'); else localStorage.setItem('nexloc_estoque_itens', _demoBackupLocal.estoque);
+        if (_demoBackupLocal.movs === null) localStorage.removeItem('nexloc_estoque_movs'); else localStorage.setItem('nexloc_estoque_movs', _demoBackupLocal.movs);
+        if (_demoBackupLocal.fin === null) localStorage.removeItem('nexloc_fin_lancamentos'); else localStorage.setItem('nexloc_fin_lancamentos', _demoBackupLocal.fin);
+        _demoBackupLocal = null;
+      }
+      await carregarTudo();
+      await carregarUsuarios();
+      renderizarUsuarios();
+    }
+
+    async function resetarDemo() {
+      if (!window._demo) return;
+      aplicarEstadoDemo(gerarDadosDemo());
+      await renderizarTudo();
+      alert('✅ Demonstração resetada para os valores iniciais.');
+    }
+
     // =========================================================================
     // CARREGAMENTO GERAL DOS DADOS
     // =========================================================================
     async function carregarTudo(mostrarFeedback = false) {
+      if (window._demo) {
+        await renderizarTudo();
+        if (mostrarFeedback) {
+          const elD = document.getElementById('status-sync');
+          if (elD) elD.textContent = '● Demonstração';
+        }
+        return;
+      }
       initSupabaseClient();
       if (mostrarFeedback) {
         const el0 = document.getElementById('status-sync');
