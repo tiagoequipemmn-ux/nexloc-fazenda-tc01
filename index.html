@@ -814,12 +814,24 @@
         const dataFiltroAr = sist(/Filtros de Ar/)?.ultima_troca_data || ultServ(/Filtro de Ar/)?.data;
         const dataFiltroComb = sist(/Filtros de Combustível/)?.ultima_troca_data || ultServ(/Combustível/)?.data;
         const pneu = ultServ(/Pneu/);
+        const fmtH = (h) => Number(h || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'h';
+        const linhaTroca = (sistRe, servRe, rotulo, icone) => {
+          const s = sist(sistRe);
+          const sv = ultServ(servRe);
+          const ultH = s ? (s.ultima_troca_h ?? s.ultima_troca ?? 0) : (sv?.horimetro ?? 0);
+          const data = s?.ultima_troca_data || sv?.data;
+          if (!s && !sv) return `<p>${icone} <b>${rotulo}:</b> —</p>`;
+          const prox = s ? ultH + Number(s.intervalo_horas || 0) : null;
+          const faltam = prox != null ? prox - Number(m.horimetro || 0) : null;
+          return `<p>${icone} <b>${rotulo}:</b> ${fmtData(data)} • ${fmtH(ultH)}${prox != null ? ` • próxima ${fmtH(prox)} • <b>${faltam <= 0 ? 'vencida' : 'faltam ' + fmtH(faltam)}</b>` : ''}</p>`;
+        };
         const ultimasTrocas = `
           <div class="mt-2 bg-blue-50 border border-blue-100 rounded-xl p-2.5 text-xs space-y-1">
             <p class="font-extrabold text-gray-800">📅 Últimas trocas</p>
-            <p>🛢️ <b>Óleo do motor:</b> ${fmtData(dataOleo)}</p>
-            <p>🔧 <b>Filtros de ar:</b> ${fmtData(dataFiltroAr)} • <b>Combustível:</b> ${fmtData(dataFiltroComb)}</p>
-            <p>🛞 <b>Pneus:</b> ${pneu ? fmtData(pneu.data) + ' — ' + (pneu.descricao || '') : '—'}</p>
+            ${linhaTroca(/Óleo do Motor/, /Óleo 15W40|Motor/, 'Óleo do motor', '🛢️')}
+            ${linhaTroca(/Filtros de Ar/, /Filtro de Ar/, 'Filtros de ar', '🔧')}
+            ${linhaTroca(/Filtros de Combustível/, /Combustível/, 'Filtros de combustível', '⛽')}
+            <p>🛞 <b>Pneus:</b> ${pneu ? fmtData(pneu.data) + ' • ' + fmtH(pneu.horimetro) + ' — ' + (pneu.descricao || '') : '—'}</p>
           </div>`;
         const fotoHtml = urlFoto
           ? `<img src="${urlFoto}" alt="${m.codigo}" class="w-full h-48 object-cover rounded-xl mb-3 border" />`
