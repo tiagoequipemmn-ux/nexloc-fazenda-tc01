@@ -679,6 +679,7 @@
           <div><label class="block text-xs font-bold text-gray-600">Categoria</label><select id="animal-categoria" class="w-full p-2.5 border rounded-xl text-sm"><option>Boi</option><option>Bezerro(a)</option><option>Novilho(a)</option><option>Garrote</option><option>Matriz</option><option>Touro</option></select></div>
           <div><label class="block text-xs font-bold text-gray-600">Nome / apelido</label><input type="text" id="animal-nome" placeholder="Opcional" class="w-full p-2.5 border rounded-xl text-sm" /></div>
         </div>
+        <div><label class="block text-xs font-bold text-gray-600">Data de nascimento (define a faixa GTA)</label><input type="date" id="animal-nasc" class="w-full p-2.5 border rounded-xl text-sm" /></div>
         <div><label class="block text-xs font-bold text-gray-600">📷 Foto do animal *</label><input type="file" id="animal-foto" accept="image/*" required class="w-full text-sm" /></div>
         <div><label class="block text-xs font-bold text-gray-600">Observação</label><textarea id="animal-obs" rows="2" placeholder="Ex: brinco amarelo, marca TC..." class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">Salvar Animal</button>
@@ -1659,6 +1660,25 @@
       chavesFaixa.forEach(([k]) => totaisFaixa[k] = 0);
       state.gadoGrupos.forEach(g => {
         const cad = state.gadoEventos.filter(e => e.grupo_id === g.id && e.tipo === 'cadastro').sort((a, b) => new Date(b.data) - new Date(a.data))[0];
+        const animaisDoGrupo = state.gadoEventos.filter(e => e.grupo_id === g.id && e.tipo === 'animal');
+        if (animaisDoGrupo.length > 0) {
+          // Resumo automático pelos brincos: faixa pela idade (data base do grupo) ou pela categoria
+          const dbLine = (cad?.observacao || '').split('\n').find(x => x.startsWith('Data base:'));
+          const dbDate = dbLine ? new Date(dbLine.slice('Data base:'.length).trim() + 'T00:00:00') : null;
+          animaisDoGrupo.forEach(a => {
+            const linhas = (a.observacao || '').split('\n');
+            const pegaA = (r) => { const l = linhas.find(x => x.startsWith(r)); return l ? l.slice(r.length).trim() : ''; };
+            const sexo = pegaA('Sexo:');
+            const cat = pegaA('Categoria:');
+            const nascA = pegaA('Nasc.:');
+            const refDate = nascA ? new Date(nascA + 'T00:00:00') : dbDate;
+            const mesesIdade = refDate && !isNaN(refDate) ? Math.floor((new Date() - refDate) / (1000 * 60 * 60 * 24 * 30)) : null;
+            let faixa = mesesIdade != null ? (mesesIdade <= 12 ? '0-12' : mesesIdade <= 24 ? '13-24' : mesesIdade <= 36 ? '25-36' : '+36') : (/bezerro/i.test(cat) ? '0-12' : (/novilho|garrote/i.test(cat) ? '13-24' : (/boi/i.test(cat) ? '25-36' : '+36'));
+            const chave = faixa + (sexo.toLowerCase().startsWith('f') ? 'F' : 'M');
+            if (totaisFaixa[chave] != null) totaisFaixa[chave] += 1;
+          });
+          return;
+        }
         chavesFaixa.forEach(([k, r]) => totaisFaixa[k] += pegaFaixa(cad?.observacao, r));
         // Eventos com faixas: entrada/nascimento somam, saída/morte subtraem
         state.gadoEventos.filter(e => e.grupo_id === g.id && e.tipo !== 'cadastro' && e.tipo !== 'animal').forEach(e => {
@@ -1838,6 +1858,7 @@
       document.getElementById('animal-sexo').value = pega('Sexo:') || 'Macho';
       document.getElementById('animal-categoria').value = pega('Categoria:') || 'Boi';
       document.getElementById('animal-nome').value = pega('Nome:');
+      document.getElementById('animal-nasc').value = pega('Nasc.:');
       document.getElementById('animal-obs').value = pega('Obs:');
       document.getElementById('animal-foto').required = false;
       document.getElementById('modal-gado-animal').classList.remove('hidden');
@@ -1900,6 +1921,7 @@
       const sexo = document.getElementById('animal-sexo').value;
       const categoria = document.getElementById('animal-categoria').value;
       const nome = document.getElementById('animal-nome').value.trim();
+      const nasc = document.getElementById('animal-nasc').value;
       const obs = document.getElementById('animal-obs').value.trim();
       const file = document.getElementById('animal-foto').files?.[0];
       const animalId = document.getElementById('animal-id').value;
@@ -1916,7 +1938,7 @@
       } else {
         return alert('Tire ou escolha a foto do animal.');
       }
-      const observacao = `Brinco: ${brinco}\nCategoria: ${categoria}\nSexo: ${sexo}${nome ? '\nNome: ' + nome : ''}${fotoPath ? '\nFoto: ' + fotoPath : ''}${obs ? '\nObs: ' + obs : ''}`;
+      const observacao = `Brinco: ${brinco}\nCategoria: ${categoria}\nSexo: ${sexo}${nasc ? '\nNasc.: ' + nasc : ''}${nome ? '\nNome: ' + nome : ''}${fotoPath ? '\nFoto: ' + fotoPath : ''}${obs ? '\nObs: ' + obs : ''}`;
       if (animalId) {
         const { error } = await db.from('gado_eventos').update({ grupo_id: grupoId, observacao, autor: getAutor() }).eq('id', animalId);
         if (error) return alert('Erro ao alterar animal: ' + error.message);
