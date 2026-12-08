@@ -269,10 +269,26 @@
             <input type="text" id="novo-usuario-nome" required placeholder="Nome do usuário (ex: João)" class="w-full p-2.5 border rounded-xl text-sm" />
             <div class="grid grid-cols-2 gap-2">
               <input type="password" id="novo-usuario-senha" required placeholder="Senha" class="w-full p-2.5 border rounded-xl text-sm" />
-              <select id="novo-usuario-perfil" class="w-full p-2.5 border rounded-xl text-sm"><option>Colaborador</option><option>Administrador</option></select>
+              <select id="novo-usuario-perfil" class="w-full p-2.5 border rounded-xl text-sm"><option>Operador</option><option>Dono</option><option>Administrador Master</option></select>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-2.5">
+              <p class="font-bold text-xs text-gray-700 mb-1">Máquinas vinculadas (só para Operador)</p>
+              <div id="lista-maquinas-vinculo" class="space-y-1 text-sm"></div>
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-green-700 text-white font-bold text-sm">+ Cadastrar usuário</button>
           </form>
+        </div>
+        <div id="seguranca-master" class="card p-3 space-y-2">
+          <h3 class="font-bold text-gray-800">🔐 Senha mestra de exclusão</h3>
+          <p class="text-xs text-gray-500">Senha separada da senha de login. Só o Administrador Master (Tiago) exclui pontos críticos — máquinas, GTAs, Dia do Curral, lançamentos financeiros e usuários — e toda exclusão fica registrada no histórico abaixo.</p>
+          <form id="form-senha-mestra" class="flex gap-2">
+            <input type="password" id="senha-mestra-nova" required placeholder="Nova senha mestra de exclusão" class="flex-1 p-2.5 border rounded-xl text-sm" />
+            <button type="submit" class="bg-amber-500 text-gray-900 font-bold px-3.5 py-2 rounded-xl text-xs">Definir</button>
+          </form>
+        </div>
+        <div id="historico-exclusoes" class="card p-3 space-y-2">
+          <h3 class="font-bold text-gray-800">🗑️ Histórico de exclusões críticas</h3>
+          <div id="lista-exclusoes" class="space-y-2 text-sm"></div>
         </div>
         <div id="lista-atividades" class="space-y-2"></div>
       </section>
@@ -893,7 +909,7 @@
       return localStorage.getItem('nexloc_usuario') || 'Equipe';
     }
     function getPerfil() {
-      return localStorage.getItem('nexloc_perfil') || 'Colaborador';
+      return localStorage.getItem('nexloc_perfil') || 'Operador';
     }
 
     // =========================================================================
@@ -935,7 +951,7 @@
       initSupabaseClient();
       await carregarUsuarios();
       const ativos = state.usuarios.filter(u => u.ativo !== false);
-      sel.innerHTML = ativos.length ? ativos.map(u => `<option value="${u.nome}">${u.nome} (${u.perfil || 'Colaborador'})</option>`).join('') : '<option value="">Nenhum usuário — entre com a senha da equipe e cadastre</option>';
+      sel.innerHTML = ativos.length ? ativos.map(u => `<option value="${u.nome}">${u.nome} (${u.perfil || 'Operador'})</option>`).join('') : '<option value="">Nenhum usuário — entre com a senha da equipe e cadastre</option>';
     }
     document.getElementById('form-login-usuario').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -957,7 +973,7 @@
         const hash = await hashSenha(senha);
         if (hash !== u.senhaHash) throw new Error('Senha do usuário incorreta.');
         localStorage.setItem('nexloc_usuario', u.nome);
-        localStorage.setItem('nexloc_perfil', u.perfil || 'Colaborador');
+        localStorage.setItem('nexloc_perfil', u.perfil || 'Operador');
         iniciarApp();
       } catch (err) {
         erroEl.textContent = 'Erro no acesso: ' + err.message;
@@ -968,13 +984,14 @@
     });
     document.getElementById('form-novo-usuario').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (getPerfil() !== 'Administrador') return alert('Só o administrador cadastra usuários.');
+      if (getPerfil() !== 'Administrador Master') return alert('Só o Administrador Master cadastra usuários.');
       const nome = document.getElementById('novo-usuario-nome').value.trim();
       const senha = document.getElementById('novo-usuario-senha').value;
       const perfil = document.getElementById('novo-usuario-perfil').value;
+      const maquinasVinculadas = [...document.querySelectorAll('#lista-maquinas-vinculo input:checked')].map(c => c.value);
       if (state.usuarios.some(u => u.nome.toLowerCase() === nome.toLowerCase() && u.ativo !== false)) return alert('Já existe um usuário com esse nome.');
       try {
-        await salvarUsuarioRegistro({ nome, senhaHash: await hashSenha(senha), perfil, ativo: true });
+        await salvarUsuarioRegistro({ nome, senhaHash: await hashSenha(senha), perfil, maquinas: maquinasVinculadas, ativo: true });
         await registrarAtividade('Equipe', `Cadastrou usuário ${nome} (${perfil})`);
         await carregarUsuarios();
         renderizarUsuarios();
@@ -985,10 +1002,48 @@
     function renderizarUsuarios() {
       const el = document.getElementById('lista-usuarios');
       if (!el) return;
-      const ehAdmin = getPerfil() === 'Administrador';
+      const ehAdmin = getPerfil() === 'Administrador Master';
       document.getElementById('gestao-usuarios').style.display = ehAdmin ? '' : 'none';
+      document.getElementById('seguranca-master').style.display = ehAdmin ? '' : 'none';
+      document.getElementById('historico-exclusoes').style.display = ['Dono', 'Administrador Master'].includes(getPerfil()) ? '' : 'none';
+      const vinc = document.getElementById('lista-maquinas-vinculo');
+      if (vinc) vinc.innerHTML = state.maquinas.map(m => `<label class="flex gap-2 items-center"><input type="checkbox" value="${m.id}" class="w-4 h-4 accent-green-700" /> ${m.codigo || ''} — ${m.nome || m.marca_modelo || ''}</label>`).join('') || '<p class="text-gray-400">Nenhuma máquina cadastrada.</p>';
       if (!ehAdmin) return;
-      el.innerHTML = state.usuarios.filter(u => u.ativo !== false).map(u => `<div class="flex justify-between items-center bg-gray-50 p-2 rounded-xl"><span class="font-bold">${u.nome} <span class="text-xs text-gray-500">(${u.perfil || 'Colaborador'})</span></span><button onclick="desativarUsuario('${u.nome}')" class="text-xs bg-red-100 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">Desativar</button></div>`).join('') || '<p class="text-gray-400 text-sm">Nenhum usuário cadastrado ainda.</p>';
+      el.innerHTML = state.usuarios.filter(u => u.ativo !== false && !u.nome.startsWith('__')).map(u => `<div class="flex justify-between items-center bg-gray-50 p-2 rounded-xl"><span class="font-bold">${u.nome} <span class="text-xs text-gray-500">(${u.perfil || 'Operador'})${u.maquinas?.length ? ' • ' + u.maquinas.length + ' máquina(s)' : ''}</span></span><button onclick="desativarUsuario('${u.nome}')" class="text-xs bg-red-100 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">Desativar</button></div>`).join('') || '<p class="text-gray-400 text-sm">Nenhum usuário cadastrado ainda.</p>';
+      const elExc = document.getElementById('lista-exclusoes');
+      if (elExc) elExc.innerHTML = state.atividades.filter(a => a.area === 'exclusoes').slice(0, 20).map(a => `<div class="bg-red-50 p-2 rounded-xl"><p class="font-bold text-red-800">${a.mensagem}</p><p class="text-xs text-gray-500">por ${a.autor || '—'} • ${a.created_at ? new Date(a.created_at).toLocaleString('pt-BR') : ''}</p></div>`).join('') || '<p class="text-gray-400 text-sm">Nenhuma exclusão crítica registrada.</p>';
+    }
+    document.getElementById('form-senha-mestra').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (getPerfil() !== 'Administrador Master') return alert('Só o Administrador Master define a senha mestra.');
+      const nova = document.getElementById('senha-mestra-nova').value;
+      try {
+        await salvarUsuarioRegistro({ nome: '__senha_mestra__', senhaHash: await hashSenha(nova), perfil: 'Sistema', ativo: true });
+        await carregarUsuarios();
+        document.getElementById('form-senha-mestra').reset();
+        alert('✅ Senha mestra de exclusão definida!');
+      } catch (err) { alert('Erro ao definir senha mestra: ' + err.message); }
+    });
+    async function confirmarExclusaoCritica(descricao) {
+      if (getPerfil() !== 'Administrador Master') { alert('Só o Administrador Master pode excluir pontos críticos.'); return false; }
+      const senha = prompt('Exclusão crítica: ' + descricao + '\nDigite a senha mestra de exclusão:');
+      if (senha == null) return false;
+      const mestra = state.usuarios.find(u => u.nome === '__senha_mestra__' && u.ativo !== false);
+      if (!mestra) { alert('Senha mestra ainda não definida. Defina na aba Equipe.'); return false; }
+      if ((await hashSenha(senha)) !== mestra.senhaHash) { alert('Senha mestra incorreta. Exclusão cancelada.'); return false; }
+      return true;
+    }
+    async function registrarExclusao(tipo, resumo) {
+      await db.from('atividades').insert({ autor: getAutor(), area: 'exclusoes', mensagem: `${tipo}: ${resumo}` });
+    }
+    async function excluirMaquina(id, nome) {
+      if (!confirm('Excluir a máquina ' + nome + ' e todo o histórico dela?')) return;
+      if (!(await confirmarExclusaoCritica('Excluir máquina ' + nome))) return;
+      const { error } = await db.from('maquinas').delete().eq('id', id);
+      if (error) return alert('Erro ao excluir máquina: ' + error.message);
+      await registrarExclusao('Máquina excluída', nome);
+      await carregarTudo();
+      alert('Máquina ' + nome + ' excluída e registrada no histórico.');
     }
     async function desativarUsuario(nome) {
       if (!confirm('Desativar o usuário ' + nome + '? Ele não vai mais conseguir entrar.')) return;
@@ -1055,7 +1110,7 @@
 
         localStorage.setItem('nexloc_equipe_token', tokenFinal);
         localStorage.setItem('nexloc_usuario', nome);
-        localStorage.setItem('nexloc_perfil', 'Administrador');
+        localStorage.setItem('nexloc_perfil', nome.trim().toLowerCase() === 'tiago' ? 'Administrador Master' : 'Dono');
         localStorage.setItem('nexloc_token_expira', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
 
         iniciarApp();
@@ -1079,7 +1134,12 @@
       initSupabaseClient();
       document.getElementById('tela-login').classList.add('hidden');
       document.getElementById('app-principal').classList.remove('hidden');
-      document.getElementById('header-usuario').textContent = getAutor() + (getPerfil() === 'Administrador' ? ' (Admin)' : '');
+      document.getElementById('header-usuario').textContent = getAutor() + ' (' + getPerfil() + ')';
+      // Filtro de menus por perfil: Operador só vê Painel e Máquinas
+      const ehOperador = getPerfil() === 'Operador';
+      document.getElementById('nav-custos').style.display = ehOperador ? 'none' : '';
+      document.getElementById('nav-fazenda').style.display = ehOperador ? 'none' : '';
+      document.getElementById('nav-atualizacoes').style.display = ehOperador ? 'none' : '';
 
       carregarUsuarios().then(renderizarUsuarios);
       carregarTudo();
@@ -1168,6 +1228,19 @@
       state.gadoEventos = resGadoE.data || [];
       state.atividades = resAtiv.data || [];
       state.checklists = resCheck.data || [];
+      // Filtro por perfil: Operador só vê as máquinas vinculadas a ele, sem financeiro nem Fazenda
+      if (getPerfil() === 'Operador') {
+        const eu = state.usuarios.find(u => u.nome === getAutor());
+        const ids = eu?.maquinas || [];
+        state.maquinas = state.maquinas.filter(m => ids.includes(m.id));
+        const idsMaq = new Set(state.maquinas.map(m => m.id));
+        state.sistemas = state.sistemas.filter(s => idsMaq.has(s.maquina_id));
+        state.servicos = state.servicos.filter(s => idsMaq.has(s.maquina_id));
+        state.custos = [];
+        state.fazenda = [];
+        state.gadoGrupos = [];
+        state.gadoEventos = [];
+      }
 
       await renderizarTudo();
       if (mostrarFeedback) {
@@ -1182,6 +1255,7 @@
       renderizarCustos();
       await renderizarFazenda();
       renderizarAtividades();
+      renderizarUsuarios();
     }
 
     // =========================================================================
@@ -1453,6 +1527,7 @@
               🔧 Horímetro / Serviços
             </button>
           </div>
+          ${getPerfil() === 'Administrador Master' ? `<button onclick="excluirMaquina('${m.id}', '${m.codigo || m.nome || ''}')" class="w-full mt-2 py-2 rounded-xl bg-red-100 text-red-700 font-bold text-xs">🗑️ Excluir máquina (senha mestra)</button>` : ''}
         </div>`;
       }));
 
@@ -2523,7 +2598,7 @@
     // ATUALIZAÇÕES
     // =========================================================================
     function renderizarAtividades() {
-      document.getElementById('lista-atividades').innerHTML = state.atividades.filter(a => a.area !== 'usuarios').map(a => `
+      document.getElementById('lista-atividades').innerHTML = state.atividades.filter(a => a.area !== 'usuarios' && a.area !== 'exclusoes').map(a => `
         <div class="card p-3 text-sm flex justify-between items-start">
           <div>
             <span class="font-bold text-green-800">${a.autor || 'Equipe'}</span>
@@ -2539,6 +2614,10 @@
     // NAVEGAÇÃO ENTRE ABAS E MODAIS
     // =========================================================================
     function mudarAba(aba) {
+      if (getPerfil() === 'Operador' && ['custos', 'fazenda', 'atualizacoes'].includes(aba)) {
+        alert('Seu perfil de Operador só acessa Painel e Máquinas.');
+        return;
+      }
       ['painel', 'maquinas', 'custos', 'fazenda', 'atualizacoes'].forEach(nome => {
         document.getElementById(`aba-${nome}`).classList.add('hidden');
         document.getElementById(`nav-${nome}`).classList.remove('tab-active');
