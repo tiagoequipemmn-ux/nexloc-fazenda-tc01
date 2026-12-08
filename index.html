@@ -1539,9 +1539,13 @@
     // =========================================================================
     async function carregarTudo(mostrarFeedback = false) {
       initSupabaseClient();
+      if (mostrarFeedback) {
+        const el0 = document.getElementById('status-sync');
+        if (el0) el0.textContent = '⟳ Atualizando…';
+      }
       try {
       const [
-        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resCheck, resContratos, resHoras, resGuinchos, resAgenda, resLoteManut, resImpUsos
+        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resContratos, resHoras, resGuinchos, resAgenda, resLoteManut, resImpUsos, resCheck
       ] = await Promise.all([
         db.from('maquinas').select('*').order('codigo'),
         db.from('sistemas_manutencao').select('*'),
@@ -1612,6 +1616,8 @@
             const b = document.getElementById('offline-banner');
             if (b) { b.classList.remove('hidden'); b.querySelector('div').textContent = `⚠️ Sem ligação — mostrando os dados salvos no celular em ${new Date(cache.quando).toLocaleString('pt-BR')}. Assim que a internet voltar, tudo atualiza sozinho.`; }
             await renderizarTudo();
+            const elF = document.getElementById('status-sync');
+            if (elF) elF.textContent = '⚠️ Sem ligação — dados salvos no celular';
             return;
           }
         } catch (e2) {}
