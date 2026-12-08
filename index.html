@@ -1569,9 +1569,9 @@
       state.maquinas = resMaq.data || [];
       state.sistemas = resSist.data || [];
       state.servicos = resServ.data || [];
-      state.custos = resCustos.data || [];
+      state.custos = (resCustos.data || []).map(c => ({ ...c, valor: Number(c.quantidade || 1) * Number(c.preco_unitario || 0) }));
       state.implementos = resImp.data || [];
-      state.fazenda = resFaz.data || [];
+      state.fazenda = (resFaz.data || []).map(f => ({ ...f, status: f.status || (f.pago ? 'Pago' : 'Pendente') }));
       state.lotes = resLotes.data || [];
       state.gadoGrupos = resGadoG.data || [];
       state.gadoEventos = resGadoE.data || [];
@@ -2603,7 +2603,8 @@
       const { error } = await db.from('custos').insert({
         maquina_id,
         categoria,
-        valor,
+        quantidade: 1,
+        preco_unitario: valor,
         descricao,
         autor: getAutor()
       });
@@ -2972,7 +2973,7 @@
       const { error } = await db.from('gado_eventos').insert({ grupo_id: grupoId, tipo: 'curral', quantidade: totalConf, data: dataCurral, observacao, autor: getAutor() });
       if (error) return alert('Erro ao salvar Dia do Curral: ' + error.message);
       if (destinoId && destinoId !== origemId) await db.from('gado_grupos').update({ lote_id: destinoId }).eq('id', grupoId);
-      if (custo) await db.from('fazenda_lancamentos').insert({ descricao: `Dia do Curral — ${g?.nome || ''}: ${feito.join(', ') || 'manejo'}`, valor: custo, status: 'Pago', autor: getAutor() });
+      if (custo) await db.from('fazenda_lancamentos').insert({ descricao: `Dia do Curral — ${g?.nome || ''}: ${feito.join(', ') || 'manejo'}`, valor: custo, pago: true, autor: getAutor() });
       await registrarAtividade('Fazenda TC', `Dia do Curral em ${g?.nome || ''}: ${totalConf} cab. conferidas${divergencia ? ' — divergência!' : ''}`);
       fecharModal('modal-curral');
       document.getElementById('form-curral').reset();
@@ -3246,7 +3247,7 @@
       const { error } = await db.from('gado_eventos').insert({ grupo_id: grupoId, tipo, quantidade: qtd, peso_medio: peso, data: dataEv, observacao: partes.join('\n'), autor: getAutor() });
       if (error) return alert('Erro ao salvar evento: ' + error.message);
       if (custo) {
-        await db.from('fazenda_lancamentos').insert({ descricao: `Gado — ${tipo}: ${produto || obs || ''}`, valor: custo, status: 'Pago', autor: getAutor() });
+        await db.from('fazenda_lancamentos').insert({ descricao: `Gado — ${tipo}: ${produto || obs || ''}`, valor: custo, pago: true, autor: getAutor() });
       }
       const g = state.gadoGrupos.find(x => x.id === grupoId);
       await registrarAtividade('Fazenda TC', `Evento de gado (${tipo}) em ${g?.nome || ''}: ${qtd} cabeças`);
@@ -3436,7 +3437,7 @@
       const { error } = await db.from('fazenda_lancamentos').insert({
         descricao: descricaoCompleta,
         valor,
-        status,
+        pago: status === 'Pago',
         autor: getAutor()
       });
       if (error) return alert('Erro ao salvar: ' + error.message);
@@ -3515,7 +3516,7 @@
       if (sync) sync.className = tema === 'nexloc' ? 'text-green-800' : 'text-amber-300';
       ['btn-header-atualizar', 'btn-header-sino'].forEach(id => {
         const b = document.getElementById(id);
-        if (b) b.className = 'p-2 rounded-lg text-sm ' + (tema === 'nexloc' ? 'bg-black/10 hover:bg-black/20' : 'bg-green-900/50 hover:bg-green-900');
+        if (b) b.className = 'relative p-2 rounded-lg text-sm ' + (tema === 'nexloc' ? 'bg-black/10 hover:bg-black/20' : 'bg-green-900/50 hover:bg-green-900');
       });
       const badge = document.getElementById('badge-notif');
       if (badge) {
@@ -3779,10 +3780,10 @@
       try {
         if (it.empresa === 'NexLoc' && tipoDest === 'maq') {
           const catCusto = it.categoria === 'combustivel' ? 'combustivel' : 'gerais';
-          const { error } = await db.from('custos').insert({ maquina_id: destId, categoria: catCusto, valor: valorConsumido, descricao: `Uso de estoque — ${it.nome} (${qtd} ${it.unidade})`, autor: getAutor() });
+          const { error } = await db.from('custos').insert({ maquina_id: destId, categoria: catCusto, quantidade: 1, preco_unitario: valorConsumido, descricao: `Uso de estoque — ${it.nome} (${qtd} ${it.unidade})`, autor: getAutor() });
           if (error) custoOk = false;
         } else {
-          const { error } = await db.from('fazenda_lancamentos').insert({ descricao: `Uso de estoque — ${it.nome} (${qtd} ${it.unidade}) → ${destinoLabel}`, valor: valorConsumido, status: 'Pago', autor: getAutor() });
+          const { error } = await db.from('fazenda_lancamentos').insert({ descricao: `Uso de estoque — ${it.nome} (${qtd} ${it.unidade}) → ${destinoLabel}`, valor: valorConsumido, pago: true, autor: getAutor() });
           if (error) custoOk = false;
         }
         if (custoOk) await registrarAtividade('Estoque', `Baixa de ${it.nome} (${qtd} ${it.unidade}) → ${destinoLabel} — ${formatarMoeda(valorConsumido)}`);
@@ -4107,10 +4108,10 @@
       const descFoto = fotoPath ? ` | Foto: ${fotoPath}` : '';
       try {
         if (tipo === 'custo' && empresa === 'NexLoc' && vincTipo === 'maq') {
-          const { error } = await db.from('custos').insert({ maquina_id: vincId, categoria: MAP_CUSTO_SUPABASE[categoria] || 'gerais', valor, descricao: descBase + descFoto, autor: getAutor() });
+          const { error } = await db.from('custos').insert({ maquina_id: vincId, categoria: MAP_CUSTO_SUPABASE[categoria] || 'gerais', quantidade: 1, preco_unitario: valor, descricao: descBase + descFoto, autor: getAutor() });
           if (error) throw new Error(error.message);
         } else if (tipo === 'custo' && empresa === 'Fazenda TC') {
-          const { error } = await db.from('fazenda_lancamentos').insert({ descricao: descBase + descFoto, valor, status, data, autor: getAutor(), ...(vincTipo === 'lote' ? { lote_id: vincId } : {}) });
+          const { error } = await db.from('fazenda_lancamentos').insert({ descricao: descBase + descFoto, valor, pago: status === 'Pago', data, autor: getAutor(), ...(vincTipo === 'lote' ? { lote_id: vincId } : {}) });
           if (error) throw new Error(error.message);
         } else {
           const lista = lerFinManuais();
