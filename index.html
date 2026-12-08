@@ -214,6 +214,7 @@
             <select id="filtro-gado-pasto" onchange="renderizarFazenda()" class="flex-1 p-2 border rounded-xl text-xs font-bold"><option value="">Todos os pastos</option></select>
           </div>
           <input type="text" id="busca-brinco" oninput="renderizarFazenda()" placeholder="🔍 Buscar por nº do brinco..." class="w-full p-2.5 border rounded-xl text-sm" />
+          <button onclick="carregarExemplosGado()" class="w-full py-2.5 rounded-xl bg-blue-100 text-blue-800 font-bold text-xs">📋 Carregar exemplos — lotes e pastos numerados (Pasto 01, 02, 03)</button>
           <div id="lista-gado" class="space-y-2"></div>
         </div>
       </section>
@@ -1584,6 +1585,50 @@
     function abrirModalAnimal(grupoId = '') {
       document.getElementById('animal-grupo').innerHTML = state.gadoGrupos.map(g => `<option value="${g.id}" ${g.id === grupoId ? 'selected' : ''}>${g.nome}</option>`).join('');
       document.getElementById('modal-gado-animal').classList.remove('hidden');
+    }
+    async function carregarExemplosGado() {
+      if (!confirm('Carregar exemplos de gado? Serão criados 3 pastos numerados, 3 grupos e 8 animais com brinco.')) return;
+      try {
+        const hoje = new Date().toISOString().slice(0, 10);
+        const lotesEx = [
+          { nome: 'Pasto 01', hectares: 10, capim: 'Xaraés' },
+          { nome: 'Pasto 02', hectares: 8, capim: 'Xaraés' },
+          { nome: 'Pasto 03', hectares: 12, capim: 'Piatã' },
+        ];
+        const loteIds = {};
+        for (const l of lotesEx) {
+          let ex = state.lotes.find(x => x.nome === l.nome);
+          if (!ex) {
+            const { data, error } = await db.from('lotes').insert({ ...l, autor: getAutor() }).select().single();
+            if (error) throw new Error('Lote ' + l.nome + ': ' + error.message);
+            ex = data;
+          }
+          loteIds[l.nome] = ex.id;
+        }
+        const gruposEx = [
+          { nome: 'Lote 01 - Matrizes', categoria: 'Matriz', raca: 'Nelore', pasto: 'Pasto 01', brincos: [['101', 'Fêmea', 'Matriz'], ['102', 'Fêmea', 'Matriz'], ['103', 'Fêmea', 'Matriz']] },
+          { nome: 'Lote 02 - Bezerros', categoria: 'Bezerro(a)', raca: 'Nelore', pasto: 'Pasto 02', brincos: [['201', 'Macho', 'Bezerro(a)'], ['202', 'Fêmea', 'Bezerro(a)'], ['203', 'Macho', 'Bezerro(a)']] },
+          { nome: 'Lote 03 - Engorda', categoria: 'Engorda', raca: 'Cruzamento Industrial', pasto: 'Pasto 03', brincos: [['301', 'Macho', 'Boi'], ['302', 'Macho', 'Boi']] },
+        ];
+        for (const g of gruposEx) {
+          let grp = state.gadoGrupos.find(x => x.nome === g.nome);
+          if (!grp) {
+            const { data, error } = await db.from('gado_grupos').insert({ nome: g.nome, lote_id: loteIds[g.pasto], quantidade: g.brincos.length, autor: getAutor() }).select().single();
+            if (error) throw new Error('Grupo ' + g.nome + ': ' + error.message);
+            grp = data;
+            await db.from('gado_eventos').insert({ grupo_id: grp.id, tipo: 'cadastro', quantidade: g.brincos.length, data: hoje, observacao: `Categoria: ${g.categoria}\nRaça: ${g.raca}\nStatus: Vacinado Aftosa / Brucelose\nOrigem: Cria própria\nMarca TC: Marca TC confirmada\nObs: Grupo de exemplo`, autor: getAutor() });
+          }
+          for (const [brinco, sexo, cat] of g.brincos) {
+            const ja = state.gadoEventos.some(e => e.grupo_id === grp.id && e.tipo === 'animal' && (e.observacao || '').includes('Brinco: ' + brinco));
+            if (!ja) await db.from('gado_eventos').insert({ grupo_id: grp.id, tipo: 'animal', quantidade: 1, data: hoje, observacao: `Brinco: ${brinco}\nCategoria: ${cat}\nSexo: ${sexo}\nObs: Animal de exemplo — tire a foto depois em + Animal`, autor: getAutor() });
+          }
+        }
+        await registrarAtividade('Fazenda TC', 'Carregou exemplos de gado: 3 pastos, 3 grupos e 8 animais com brinco');
+        await carregarTudo();
+        alert('✅ Exemplos carregados! Veja os 3 pastos numerados e os brincos 101-103, 201-203 e 301-302.');
+      } catch (err) {
+        alert('Erro ao carregar exemplos: ' + err.message);
+      }
     }
     document.getElementById('form-gado-animal').addEventListener('submit', async (e) => {
       e.preventDefault();
