@@ -6,6 +6,7 @@
   <title>NexLoc & Fazenda TC</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background-color: #f4f6f0; }
@@ -859,6 +860,7 @@
         <div class="bg-gray-50 border rounded-xl p-2.5">
           <label class="block text-xs font-bold text-gray-700 mb-1">🧾 Foto da Nota / Recibo (Opcional) — tirar foto ou enviar</label>
           <input type="file" id="custo-foto-nota" accept="image/*" class="block w-full text-xs" />
+          <p id="custo-ocr-status" class="text-xs text-gray-500 pt-1"></p>
         </div>
         <div id="custo-erro-box" class="hidden bg-red-50 text-red-700 text-xs p-2 rounded-xl"></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">Salvar Custo</button>
@@ -929,6 +931,7 @@
         <div>
           <label class="block text-xs font-bold text-gray-600">🧾 Foto da Nota / Recibo (Opcional) — tirar foto ou enviar</label>
           <input type="file" id="faz-foto-nota" accept="image/*" class="block w-full text-xs" />
+          <p id="faz-ocr-status" class="text-xs text-gray-500 pt-1"></p>
         </div>
         <button type="submit" class="w-full py-3 rounded-xl bg-green-700 text-white font-bold text-sm">Salvar Lançamento</button>
       </form>
@@ -3956,6 +3959,68 @@
       if (descricao) document.getElementById('faz-desc').value = descricao;
       document.getElementById('modal-fazenda').classList.remove('hidden');
     }
+
+    // =========================================================================
+    // LEITURA AUTOMÁTICA DA NOTA / RECIBO (OCR no celular)
+    // Lê a foto com Tesseract.js (português) e tenta preencher valor e loja
+    // dos campos vazios. Nunca sobrescreve o que o usuário digitou e nunca
+    // trava o salvamento: se a leitura falhar, é só preencher manualmente.
+    // =========================================================================
+    function extrairDadosNota(texto) {
+      const linhas = String(texto || '').split('\n').map(l => l.trim()).filter(Boolean);
+      const dados = {};
+      const moeda = (s) => {
+        const m = String(s).match(/(\d{1,3}(?:\.\d{3})*,\d{2})/);
+        return m ? Number(m[1].replace(/\./g, '').replace(',', '.')) : null;
+      };
+      let total = null;
+      for (const l of linhas) {
+        if (/total/i.test(l)) { const v = moeda(l); if (v != null) total = v; }
+      }
+      if (total == null) {
+        let max = 0;
+        for (const l of linhas) { const v = moeda(l); if (v != null && v > max) max = v; }
+        if (max > 0) total = max;
+      }
+      if (total != null) dados.valor = total;
+      const ignora = /^(cupom|nota|danfe|nf-?e|nfc-?e|extrato|comprovante|recibo|total|subtotal|troco|desconto|dinheiro|cart[aã]o|pix|cpf|cnpj|data|hora|item|qtd|valor|endere[cç]o|telefone|fone)/i;
+      for (const l of linhas) {
+        const limpo = l.replace(/^[^A-Za-zÀ-ú0-9]+/, '');
+        if (limpo.length >= 3 && /[A-Za-zÀ-ú]{3,}/.test(limpo) && !ignora.test(limpo) && !/^\d+[\d\s.,-]*$/.test(limpo) && limpo.length <= 60) { dados.loja = limpo; break; }
+      }
+      return dados;
+    }
+
+    async function aplicarOcrNota(file, prefix) {
+      const statusEl = document.getElementById(prefix + '-ocr-status');
+      const setStatus = (t) => { if (statusEl) statusEl.textContent = t; };
+      if (!window.Tesseract) { setStatus('⚠️ Não consegui carregar o leitor da nota — preencha manualmente.'); return; }
+      setStatus('🔍 Lendo a nota... pode levar alguns segundos na primeira vez.');
+      let texto = '';
+      try {
+        const res = await Tesseract.recognize(file, 'por', { logger: (m) => {
+          if (m.status === 'loading tesseract core') setStatus('🔍 Carregando o leitor...');
+          else if (m.status === 'loading language traineddata') setStatus('🔍 Carregando o português...');
+          else if (m.status === 'recognizing text') setStatus('🔍 Lendo a nota... ' + Math.round((m.progress || 0) * 100) + '%');
+        }});
+        texto = res && res.data ? res.data.text : '';
+      } catch (err) {
+        console.warn('OCR da nota falhou', err);
+        setStatus('⚠️ Não consegui ler a nota — preencha manualmente.');
+        return;
+      }
+      const dados = extrairDadosNota(texto);
+      const preencheu = [];
+      const valorEl = document.getElementById(prefix + '-valor');
+      if (dados.valor != null && valorEl && !valorEl.value) { valorEl.value = dados.valor.toFixed(2); preencheu.push('valor ' + formatarMoeda(dados.valor)); }
+      const lojaEl = document.getElementById(prefix + '-loja');
+      if (dados.loja && lojaEl && !lojaEl.value) { lojaEl.value = dados.loja; preencheu.push('loja ' + dados.loja); }
+      if (preencheu.length) setStatus('✅ Li a nota: ' + preencheu.join(' • ') + ' — confira antes de salvar.');
+      else setStatus('⚠️ Não consegui identificar valor/loja na foto — preencha manualmente.');
+    }
+
+    document.getElementById('faz-foto-nota').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) aplicarOcrNota(f, 'faz'); });
+    document.getElementById('custo-foto-nota').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) aplicarOcrNota(f, 'custo'); });
 
     document.getElementById('form-fazenda').addEventListener('submit', async (e) => {
       e.preventDefault();
