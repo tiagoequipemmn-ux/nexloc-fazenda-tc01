@@ -594,6 +594,11 @@
           <input type="text" id="guincho-motorista" placeholder="Motorista responsável" class="w-full p-2.5 border rounded-xl text-sm" />
           <input type="tel" id="guincho-telefone" placeholder="WhatsApp do motorista" class="w-full p-2.5 border rounded-xl text-sm" />
         </div>
+        <div>
+          <label class="text-xs font-bold text-gray-600">📷 Fotos (opcional, até 3)</label>
+          <input type="file" id="guincho-fotos" accept="image/*" multiple class="w-full p-2 border rounded-xl text-sm bg-white" />
+          <p class="text-[11px] text-gray-500">Tirar foto ou enviar da galeria — no máximo 3 fotos.</p>
+        </div>
         <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 text-gray-900 font-bold text-sm">💾 Salvar transporte</button>
       </form>
     </div>
@@ -2452,7 +2457,7 @@
         elH.innerHTML = `<p class="font-bold text-green-800 mb-2">A faturar no mês: ${formatarMoeda(totMes)}</p>` + (horasMes.length ? horasMes.slice(0, 15).map(t => `<div id="os-hora-${t.id}" class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl"><div><span class="font-bold">${t.cliente}</span>${t.uso_interno ? ' <span class="text-[10px] bg-green-100 text-green-800 font-bold px-1.5 py-0.5 rounded">Uso interno Fazenda TC</span>' : ''}<br><span class="text-gray-500">${nomeMaquina(t.maquina_id)} • ${String(t.data).slice(0, 10).split('-').reverse().join('/')} • ${Number(t.horimetro_inicial || 0).toFixed(1)}h → ${Number(t.horimetro_final || 0).toFixed(1)}h</span></div><div class="text-right font-bold">${(Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)).toFixed(1)}h<br><span class="text-xs">${formatarMoeda((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0))}</span></div></div>`).join('') : '<p class="text-gray-400">Nenhum trabalho por hora lançado.</p>');
       }
       const elG = document.getElementById('lista-guinchos');
-      if (elG) elG.innerHTML = state.guinchos.length ? state.guinchos.map(g => `<div id="os-guincho-${g.id}" class="bg-gray-50 p-2.5 rounded-xl"><div class="flex justify-between items-start gap-2"><div><span class="font-bold">${g.origem} → ${g.destino}</span><br><span class="text-gray-500">${nomeMaquina(g.maquina_id)}${g.motorista ? ' • ' + g.motorista : ''}${g.data_hora ? ' • ' + new Date(g.data_hora).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span></div><div class="text-right font-bold">${formatarMoeda(g.valor)}<br><span class="text-xs">${g.status}</span></div></div>${g.telefone ? `<a href="${waLink(g.telefone, 'NexLoc Transportes — Ordem de Serviço\nData/Hora: ' + (g.data_hora ? new Date(g.data_hora).toLocaleString('pt-BR') : '') + '\nEquipamento: ' + nomeMaquina(g.maquina_id) + '\nRetirada: ' + g.origem + '\nEntrega: ' + g.destino + '\nContato no local: ' + getAutor())}" target="_blank" class="block text-center mt-2 py-2 rounded-xl bg-green-600 text-white font-bold text-xs">💬 WhatsApp do motorista</a>` : ''}${(g.status === 'Agendado' || g.status === 'Em rota') ? `<button onclick="avancarStatusGuincho('${g.id}', '${g.status === 'Agendado' ? 'Em rota' : 'Entregue'}')" class="block w-full text-center mt-2 py-2 rounded-xl bg-amber-500 text-gray-900 font-bold text-xs">→ ${g.status === 'Agendado' ? 'Em rota' : 'Entregue'}</button>` : ''}</div>`).join('') : '<p class="text-gray-400">Nenhum transporte com guincho.</p>';
+      if (elG) elG.innerHTML = state.guinchos.length ? state.guinchos.map(g => `<div id="os-guincho-${g.id}" class="bg-gray-50 p-2.5 rounded-xl"><div class="flex justify-between items-start gap-2"><div><span class="font-bold">${g.origem} → ${g.destino}</span><br><span class="text-gray-500">${nomeMaquina(g.maquina_id)}${g.motorista ? ' • ' + g.motorista : ''}${g.data_hora ? ' • ' + new Date(g.data_hora).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span></div><div class="text-right font-bold">${formatarMoeda(g.valor)}<br><span class="text-xs">${g.status}</span></div></div>${g.telefone ? `<a href="${waLink(g.telefone, 'NexLoc Transportes — Ordem de Serviço\nData/Hora: ' + (g.data_hora ? new Date(g.data_hora).toLocaleString('pt-BR') : '') + '\nEquipamento: ' + nomeMaquina(g.maquina_id) + '\nRetirada: ' + g.origem + '\nEntrega: ' + g.destino + '\nContato no local: ' + getAutor())}" target="_blank" class="block text-center mt-2 py-2 rounded-xl bg-green-600 text-white font-bold text-xs">💬 WhatsApp do motorista</a>` : ''}${(g.status === 'Agendado' || g.status === 'Em rota') ? `<button onclick="avancarStatusGuincho('${g.id}', '${g.status === 'Agendado' ? 'Em rota' : 'Entregue'}')" class="block w-full text-center mt-2 py-2 rounded-xl bg-amber-500 text-gray-900 font-bold text-xs">→ ${g.status === 'Agendado' ? 'Em rota' : 'Entregue'}</button>` : ''}${(g.fotos ? String(g.fotos).split(' | ').filter(Boolean) : []).map((f, i) => `<button onclick="abrirFotoGuincho('${f}')" class="inline-block mt-2 mr-1 px-2.5 py-1 rounded-lg bg-blue-700 text-white font-bold text-xs">📷 Foto ${i + 1}</button>`).join('')}</div>`).join('') : '<p class="text-gray-400">Nenhum transporte com guincho.</p>';
       const elC = document.getElementById('lista-contratos');
       if (elC) elC.innerHTML = state.contratos.length ? state.contratos.map(c => `<div id="os-contrato-${c.id}" class="bg-gray-50 p-2.5 rounded-xl"><div class="flex justify-between items-center"><div><span class="font-bold">${c.cliente}</span>${c.obra ? ' • ' + c.obra : ''}<br><span class="text-gray-500">${nomeMaquina(c.maquina_id)} • Venc. dia ${c.dia_vencimento}${c.data_inicio ? ' • desde ' + String(c.data_inicio).slice(0, 10).split('-').reverse().join('/') : ''}</span></div><div class="text-right font-bold">${formatarMoeda(c.valor_mensal)}/mês<br><span class="text-xs">${statusContrato(c)}</span></div></div>${c.status !== 'Encerrado' ? `<button onclick="avancarStatusContrato('${c.id}', '${c.status === 'Ativo' ? 'Pago' : 'Encerrado'}')" class="block w-full text-center mt-2 py-2 rounded-xl bg-purple-600 text-white font-bold text-xs">→ ${c.status === 'Ativo' ? 'Pago' : 'Encerrado'}</button>` : ''}</div>`).join('') : '<p class="text-gray-400">Nenhum contrato mensal.</p>';
       const elA = document.getElementById('lista-agenda');
@@ -2529,6 +2534,15 @@
     document.getElementById('form-guincho').addEventListener('submit', async (e) => {
       e.preventDefault();
       const dhGuincho = document.getElementById('guincho-data-hora').value;
+      const arquivosGuincho = [...(document.getElementById('guincho-fotos').files || [])].slice(0, 3);
+      const fotosGuincho = [];
+      for (let i = 0; i < arquivosGuincho.length; i++) {
+        const ext = (arquivosGuincho[i].name.split('.').pop() || 'jpg').toLowerCase();
+        const caminhoFoto = `guinchos/foto_${Date.now()}_${i}.${ext}`;
+        const { error: upErr } = await db.storage.from('fotos').upload(caminhoFoto, arquivosGuincho[i], { upsert: true });
+        if (upErr) return alert('Erro ao subir a foto ' + (i + 1) + ': ' + upErr.message);
+        fotosGuincho.push(caminhoFoto);
+      }
       const { error } = await db.from('transportes_guincho').insert({
         maquina_id: document.getElementById('guincho-maquina').value,
         origem: document.getElementById('guincho-origem').value.trim(),
@@ -2537,6 +2551,7 @@
         valor: Number(document.getElementById('guincho-valor').value || 0),
         motorista: document.getElementById('guincho-motorista').value.trim(),
         telefone: document.getElementById('guincho-telefone').value.trim(),
+        fotos: fotosGuincho.length ? fotosGuincho.join(' | ') : null,
         autor: getAutor()
       });
       if (error) return alert('Erro ao salvar transporte: ' + error.message);
@@ -4540,7 +4555,7 @@
       if (incN) {
         state.contratos.filter(c => c.status !== 'Encerrado' && finMesDe(c.data_inicio || c.created_at) <= mes).forEach(c => { const ultDia = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate(); const diaV = Math.min(Number(c.dia_vencimento || 1), ultDia); itens.push({ data: mes + '-' + String(diaV).padStart(2, '0'), tipo: 'entrada', empresa: 'NexLoc', desc: `Aluguel mensal — ${c.cliente}${c.obra ? ' • ' + c.obra : ''} (${nomeMaquina(c.maquina_id)})`, valor: Number(c.valor_mensal || 0), foto: '' }); });
         state.trabalhosHora.filter(t => !t.uso_interno && finMesDe(t.data) === mes).forEach(t => itens.push({ data: finDataDe(t.data), tipo: 'entrada', empresa: 'NexLoc', desc: `Por hora — ${t.cliente} (${nomeMaquina(t.maquina_id)} • ${((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0))).toFixed(1)}h)`, valor: (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), foto: '' }));
-        state.guinchos.filter(g => finMesDe(g.data_hora) === mes).forEach(g => itens.push({ data: finDataDe(g.data_hora), tipo: 'entrada', empresa: 'NexLoc', desc: `Guincho — ${g.origem} → ${g.destino} (${nomeMaquina(g.maquina_id)})`, valor: Number(g.valor || 0), foto: '' }));
+        state.guinchos.filter(g => finMesDe(g.data_hora) === mes).forEach(g => itens.push({ data: finDataDe(g.data_hora), tipo: 'entrada', empresa: 'NexLoc', desc: `Guincho — ${g.origem} → ${g.destino} (${nomeMaquina(g.maquina_id)})`, valor: Number(g.valor || 0), foto: (String(g.fotos || '').split(' | ').filter(Boolean)[0] || '') }));
         state.custos.filter(c => finMesDe(c.data || c.created_at) === mes).forEach(c => itens.push({ data: finDataDe(c.data || c.created_at), origem: 'custos', id: c.id, tipo: 'saida', empresa: 'NexLoc', desc: `Custo frota — ${nomeMaquina(c.maquina_id)} • ${c.categoria} — ${String(c.descricao || '').split(' | ')[0]}`, valor: Number(c.valor || 0), foto: fotoDe(c.descricao) }));
       }
       if (incF) {
@@ -4706,6 +4721,11 @@
     async function abrirComprovanteFin(caminho) {
       const url = await obterUrlAssinada(caminho);
       if (url) window.open(url, '_blank'); else alert('Não consegui abrir o comprovante.');
+    }
+
+    async function abrirFotoGuincho(caminho) {
+      const url = await obterUrlAssinada(caminho);
+      if (url) window.open(url, '_blank'); else alert('Não consegui abrir a foto.');
     }
 
     function abrirModalFinLanc(tipo) {
