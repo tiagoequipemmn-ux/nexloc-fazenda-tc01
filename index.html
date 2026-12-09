@@ -6,7 +6,7 @@
   <title>NexLoc & Fazenda TC</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background-color: #f4f6f0; }
@@ -1919,7 +1919,11 @@
     // =========================================================================
     // CARREGAMENTO GERAL DOS DADOS
     // =========================================================================
+    let _carregando = false;
     async function carregarTudo(mostrarFeedback = false) {
+      if (_carregando) return; // não empilha cargas quando a ligação está lenta
+      _carregando = true;
+      try {
       if (window._demo) {
         await renderizarTudo();
         if (mostrarFeedback) {
@@ -1933,10 +1937,13 @@
         const el0 = document.getElementById('status-sync');
         if (el0) el0.textContent = '⟳ Atualizando…';
       }
+      // Com ligação fraca, uma consulta lenta não pode travar nem derrubar as outras:
+      // cada tabela é aproveitada se chegar, e tudo espera no máximo 25s.
+      let timerCarregamento;
+      let resultados;
       try {
-      const [
-        resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resContratos, resHoras, resGuinchos, resAgenda, resLoteManut, resImpUsos, resCheck, resExcl
-      ] = await Promise.all([
+        resultados = await Promise.race([
+          Promise.allSettled([
         db.from('maquinas').select('*').order('codigo'),
         db.from('sistemas_manutencao').select('*'),
         db.from('servicos_maquina').select('*').order('created_at', { ascending: false }),
@@ -1955,27 +1962,33 @@
         db.from('implemento_usos').select('*').order('data', { ascending: false }).limit(200),
         db.from('checklists').select('*').order('data', { ascending: false }).limit(100),
         db.from('atividades').select('*').eq('area', 'exclusoes').order('created_at', { ascending: false }).limit(100)
-      ]);
-
-      const errosTabelas = [resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resContratos, resHoras, resGuinchos, resAgenda, resLoteManut, resImpUsos, resCheck, resExcl].filter(r => r.error);
-      state.maquinas = resMaq.data || [];
-      state.sistemas = resSist.data || [];
-      state.servicos = resServ.data || [];
-      state.custos = (resCustos.data || []).map(c => ({ ...c, valor: Number(c.quantidade || 1) * Number(c.preco_unitario || 0) }));
-      state.implementos = resImp.data || [];
-      state.fazenda = (resFaz.data || []).map(f => ({ ...f, status: f.status || (f.pago ? 'Pago' : 'Pendente') }));
-      state.lotes = resLotes.data || [];
-      state.gadoGrupos = resGadoG.data || [];
-      state.gadoEventos = resGadoE.data || [];
-      state.atividades = resAtiv.data || [];
-      state.exclusoes = resExcl.data || [];
-      state.checklists = resCheck.data || [];
-      state.contratos = resContratos.data || [];
-      state.trabalhosHora = resHoras.data || [];
-      state.guinchos = resGuinchos.data || [];
-      state.agenda = resAgenda.data || [];
-      state.loteManutencoes = resLoteManut.data || [];
-      state.implementoUsos = resImpUsos.data || [];
+          ]),
+          new Promise((_, rej) => { timerCarregamento = setTimeout(() => rej(new Error('tempo-esgotado')), 25000); })
+        ]);
+      } finally { clearTimeout(timerCarregamento); }
+      const dado = (r) => (r && r.status === 'fulfilled' && r.value && !r.value.error) ? r.value.data : null;
+      const [resMaq, resSist, resServ, resCustos, resImp, resFaz, resLotes, resGadoG, resGadoE, resAtiv, resContratos, resHoras, resGuinchos, resAgenda, resLoteManut, resImpUsos, resCheck, resExcl] = resultados;
+      const errosTabelas = resultados.filter(r => dado(r) == null);
+      // Só substitui a tabela quando a consulta trouxe dados; numa falha parcial
+      // mantém o que já estava na tela em vez de apagar.
+      const dCustos = dado(resCustos); if (dCustos != null) state.custos = dCustos.map(c => ({ ...c, valor: Number(c.quantidade || 1) * Number(c.preco_unitario || 0) }));
+      const dFaz = dado(resFaz); if (dFaz != null) state.fazenda = dFaz.map(f => ({ ...f, status: f.status || (f.pago ? 'Pago' : 'Pendente') }));
+      if (dado(resMaq) != null) state.maquinas = dado(resMaq);
+      if (dado(resSist) != null) state.sistemas = dado(resSist);
+      if (dado(resServ) != null) state.servicos = dado(resServ);
+      if (dado(resImp) != null) state.implementos = dado(resImp);
+      if (dado(resLotes) != null) state.lotes = dado(resLotes);
+      if (dado(resGadoG) != null) state.gadoGrupos = dado(resGadoG);
+      if (dado(resGadoE) != null) state.gadoEventos = dado(resGadoE);
+      if (dado(resAtiv) != null) state.atividades = dado(resAtiv);
+      if (dado(resExcl) != null) state.exclusoes = dado(resExcl);
+      if (dado(resCheck) != null) state.checklists = dado(resCheck);
+      if (dado(resContratos) != null) state.contratos = dado(resContratos);
+      if (dado(resHoras) != null) state.trabalhosHora = dado(resHoras);
+      if (dado(resGuinchos) != null) state.guinchos = dado(resGuinchos);
+      if (dado(resAgenda) != null) state.agenda = dado(resAgenda);
+      if (dado(resLoteManut) != null) state.loteManutencoes = dado(resLoteManut);
+      if (dado(resImpUsos) != null) state.implementoUsos = dado(resImpUsos);
       // Filtro por perfil: Operador só vê as máquinas vinculadas a ele, sem financeiro nem Fazenda
       if (getPerfil() === 'Operador') {
         const eu = state.usuarios.find(u => u.nome === getAutor());
@@ -2008,10 +2021,10 @@
         }
       }
       } catch (err) {
-        // Sem ligação: usa a última cópia salva no celular
+        // Sem ligação: usa a última cópia salva no celular (qualquer uma que exista)
         try {
           const cache = JSON.parse(localStorage.getItem('nexloc_cache_v1') || 'null');
-          if (cache && (cache.perfil == null || cache.perfil === getPerfil()) && (cache.usuario == null || cache.usuario === getAutor())) {
+          if (cache) {
             Object.assign(state, { maquinas: cache.maquinas || [], sistemas: cache.sistemas || [], servicos: cache.servicos || [], custos: cache.custos || [], implementos: cache.implementos || [], fazenda: cache.fazenda || [], lotes: cache.lotes || [], gadoGrupos: cache.gadoGrupos || [], gadoEventos: cache.gadoEventos || [], atividades: cache.atividades || [], exclusoes: cache.exclusoes || [], checklists: cache.checklists || [], contratos: cache.contratos || [], trabalhosHora: cache.trabalhosHora || [], guinchos: cache.guinchos || [], agenda: cache.agenda || [], loteManutencoes: cache.loteManutencoes || [], implementoUsos: cache.implementoUsos || [] });
             const b = document.getElementById('offline-banner');
             if (b) { b.classList.remove('hidden'); b.querySelector('div').textContent = `⚠️ Sem ligação — mostrando os dados salvos no celular em ${new Date(cache.quando).toLocaleString('pt-BR')}. Assim que a internet voltar, tudo atualiza sozinho.`; }
@@ -2021,7 +2034,13 @@
             return;
           }
         } catch (e2) {}
-        alert('Sem ligação com o banco de dados e sem cópia salva no celular. Verifique a internet e tente de novo.');
+        // Sem cópia salva: avisa na tela sem travar o aplicativo com janela
+        const b2 = document.getElementById('offline-banner');
+        if (b2) { b2.classList.remove('hidden'); b2.querySelector('div').textContent = '⚠️ Sem ligação com o banco de dados e sem cópia salva no celular. Verifique a internet e toque em ⟳ para tentar de novo.'; }
+        const elF2 = document.getElementById('status-sync');
+        if (elF2) elF2.textContent = '⚠️ Sem ligação — toque em ⟳ para tentar de novo';
+      } finally {
+        _carregando = false;
       }
     }
 
