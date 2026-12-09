@@ -383,12 +383,13 @@
         <div class="space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-gray-800">Rebanho TC</h3>
-            <div class="flex gap-2">
+            <div class="flex gap-2 flex-wrap justify-end">
               <button onclick="abrirEventoRapido('nascimento')" class="bg-green-100 text-green-800 font-bold px-3 py-2 rounded-xl text-xs">🐣 Nascimento</button>
               <button onclick="abrirEventoRapido('morte')" class="bg-red-100 text-red-800 font-bold px-3 py-2 rounded-xl text-xs">⚰️ Morte</button>
               <button onclick="abrirModalCurral()" class="bg-amber-500 text-gray-900 font-bold px-3.5 py-2 rounded-xl text-xs">🐂 Dia do Curral</button>
               <button onclick="abrirModalGadoEvento()" class="bg-amber-500 text-gray-900 font-bold px-3.5 py-2 rounded-xl text-xs">+ Evento</button>
               <button onclick="abrirModalGado()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">+ Novo Grupo</button>
+              <button onclick="abrirModalAnimal()" class="bg-green-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">🐂 + Animal</button>
             </div>
           </div>
           <div class="flex gap-2">
@@ -3286,7 +3287,7 @@
           </div>
         </div>`;
       }));
-      document.getElementById('lista-gado').innerHTML = (totalCabecas ? `<p class="text-xs font-bold text-gray-600">Total do rebanho: ${totalCabecas} cabeça(s) em ${state.gadoGrupos.length} grupo(s)</p>` : '') + (gadoCards.join('') || '<p class="text-gray-400 text-sm">Nenhum grupo de gado cadastrado.</p>');
+      document.getElementById('lista-gado').innerHTML = (totalCabecas ? `<p class="text-xs font-bold text-gray-600">Total do rebanho: ${totalCabecas} cabeça(s) em ${state.gadoGrupos.length} grupo(s)</p>` : '') + (gadoCards.join('') || '<p class="text-gray-400 text-sm">Nenhum grupo de gado cadastrado. Crie um grupo em "+ Novo Grupo" e depois cadastre os bois com brinco e foto em "+ Animal".</p>');
 
       // GTAs — contagem e validade
       const hojeGta = new Date(); hojeGta.setHours(0, 0, 0, 0);
@@ -3498,6 +3499,20 @@
       else if (c.includes('matriz') || c.includes('boi') || c.includes('touro') || c.includes('engorda') || c.includes('reprodutor')) banda = '+36';
       return banda ? banda + suf : null;
     }
+    function somaFaixasCadastro(grupoId) {
+      const cad = state.gadoEventos.filter(e => e.grupo_id === grupoId && e.tipo === 'cadastro').sort((a, b) => new Date(b.data) - new Date(a.data))[0];
+      const rotulos = ['Faixa 0-12M:', 'Faixa 0-12F:', 'Faixa 13-24M:', 'Faixa 13-24F:', 'Faixa 25-36M:', 'Faixa 25-36F:', 'Faixa +36M:', 'Faixa +36F:'];
+      let soma = 0;
+      (cad?.observacao || '').split('\n').forEach(l => { const r = rotulos.find(x => l.startsWith(x)); if (r) soma += Number(l.slice(r.length).trim()) || 0; });
+      return soma;
+    }
+    // Quando o cadastro não informa faixas, a quantidade do grupo acompanha os brincos cadastrados.
+    async function sincronizarQuantidadeGrupo(grupoId) {
+      if (!grupoId || somaFaixasCadastro(grupoId) > 0) return;
+      const { count, error } = await db.from('gado_eventos').select('id', { count: 'exact', head: true }).eq('grupo_id', grupoId).eq('tipo', 'animal');
+      if (error) return;
+      await db.from('gado_grupos').update({ quantidade: count || 0 }).eq('id', grupoId);
+    }
     function abrirModalRemoverAnimal(eventId) {
       if (getPerfil() !== 'Administrador Master') return alert('Só o Administrador Master pode remover bois.');
       const a = state.gadoEventos.find(e => e.id === eventId);
@@ -3532,6 +3547,7 @@
         if (obs) partesEv.push(motivo === 'Morte' ? 'Causa: ' + obs : 'Obs: ' + obs);
         await db.from('gado_eventos').insert({ grupo_id: a.grupo_id, tipo: motivo === 'Morte' ? 'morte' : 'venda', quantidade: 1, data: dataHojeLocal(), observacao: partesEv.join('\n'), autor: getAutor() });
       }
+      await sincronizarQuantidadeGrupo(a.grupo_id);
       await registrarExclusao('Boi removido', `Brinco ${brinco}${grupo ? ' (' + grupo.nome + ')' : ''} — motivo: ${motivo}${obs ? ' — ' + obs : ''}`);
       await registrarAtividade('Fazenda TC', `Removeu boi brinco ${brinco} (${motivo})`);
       await carregarTudo();
@@ -3566,6 +3582,7 @@
       alert('Grupo ' + g.nome + ' excluído com todos os registros (' + motivo + ').');
     }
     function abrirModalAnimal(grupoId = '') {
+      if (!state.gadoGrupos.length) return alert('Ainda não há nenhum grupo de gado. Crie primeiro em "+ Novo Grupo" e depois cadastre o animal com brinco e foto.');
       document.getElementById('animal-id').value = '';
       document.getElementById('animal-foto').required = true;
       document.getElementById('form-gado-animal').reset();
@@ -3598,16 +3615,21 @@
       }
       const observacao = `Brinco: ${brinco}\nCategoria: ${categoria}\nSexo: ${sexo}${nasc ? '\nNasc.: ' + nasc : ''}${nome ? '\nNome: ' + nome : ''}${fotoPath ? '\nFoto: ' + fotoPath : ''}${obs ? '\nObs: ' + obs : ''}`;
       if (animalId) {
+        const antigo = state.gadoEventos.find(x => x.id === animalId);
+        const grupoAntigo = antigo?.grupo_id;
         const { error } = await db.from('gado_eventos').update({ grupo_id: grupoId, observacao, autor: getAutor() }).eq('id', animalId);
         if (error) return alert('Erro ao alterar animal: ' + error.message);
         await registrarAtividade('Fazenda TC', `Alterou animal brinco ${brinco}`);
         fecharModal('modal-gado-animal');
         document.getElementById('form-gado-animal').reset();
+        await sincronizarQuantidadeGrupo(grupoId);
+        if (grupoAntigo && grupoAntigo !== grupoId) await sincronizarQuantidadeGrupo(grupoAntigo);
         await carregarTudo();
         return alert('✅ Animal brinco ' + brinco + ' alterado!');
       }
       const { error } = await db.from('gado_eventos').insert({ grupo_id: grupoId, tipo: 'animal', quantidade: 1, data: dataHojeLocal(), observacao, autor: getAutor() });
       if (error) return alert('Erro ao salvar animal: ' + error.message);
+      await sincronizarQuantidadeGrupo(grupoId);
       const g = state.gadoGrupos.find(x => x.id === grupoId);
       await registrarAtividade('Fazenda TC', `Cadastrou animal brinco ${brinco} em ${g?.nome || ''}`);
       fecharModal('modal-gado-animal');
