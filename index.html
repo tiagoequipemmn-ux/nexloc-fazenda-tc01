@@ -394,7 +394,6 @@
           <input type="text" id="busca-brinco" oninput="renderizarFazenda()" placeholder="🔍 Buscar por nº do brinco..." class="w-full p-2.5 border rounded-xl text-sm" />
           <div id="resumo-faixas-gta" class="card p-3 text-xs"></div>
           <div id="alerta-idade-gado" class="space-y-1"></div>
-          <button onclick="carregarExemplosGado()" class="w-full py-2.5 rounded-xl bg-blue-100 text-blue-800 font-bold text-xs">📋 Carregar exemplos — lotes e pastos numerados (Pasto 01, 02, 03)</button>
           <button onclick="abrirModalJuntar()" class="w-full py-2.5 rounded-xl bg-amber-500 text-gray-900 font-bold text-xs">🤝 Juntar todos os lotes e bois em um pasto</button>
           <div id="lista-gado" class="space-y-2"></div>
         <div class="card p-4">
@@ -1093,6 +1092,22 @@
       <div><label class="block text-xs font-bold text-gray-600">Observação</label><textarea id="remover-animal-obs" rows="2" placeholder="Ex: brinco duplicado, causa da morte..." class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
       <p class="text-[11px] text-gray-500">Morte e Venda também lançam o evento no histórico do grupo e baixam a faixa etária. A remoção pede a senha mestra e fica registrada no histórico de exclusões.</p>
       <div class="flex gap-2"><button onclick="fecharModal('modal-remover-animal')" class="flex-1 bg-gray-200 font-bold py-2.5 rounded-xl text-sm">Cancelar</button><button onclick="confirmarRemoverAnimal()" class="flex-1 bg-red-600 text-white font-bold py-2.5 rounded-xl text-sm">Remover boi</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL REMOVER GRUPO DE GADO -->
+  <div id="modal-remover-grupo" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-lg">🗑️ Excluir Grupo de Gado</h3>
+        <button onclick="fecharModal('modal-remover-grupo')" class="text-gray-400 text-xl">&times;</button>
+      </div>
+      <p id="remover-grupo-desc" class="text-sm text-gray-700"></p>
+      <input type="hidden" id="remover-grupo-id" />
+      <div><label class="block text-xs font-bold text-gray-600">Motivo da exclusão (justificativa) *</label><select id="remover-grupo-motivo" class="w-full p-2.5 border rounded-xl text-sm"><option value="Erro de cadastro">Erro de cadastro</option><option value="Dados fictícios / exemplo">Dados fictícios / exemplo</option><option value="Grupo encerrado">Grupo encerrado</option><option value="Outro">Outro</option></select></div>
+      <div><label class="block text-xs font-bold text-gray-600">Observação</label><textarea id="remover-grupo-obs" rows="2" placeholder="Ex: dados de exemplo carregados por engano..." class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
+      <p class="text-[11px] text-gray-500">Apaga o grupo e TODOS os registros dele (animais, eventos, GTAs, Dias do Curral). A exclusão pede a senha mestra e fica registrada no histórico de exclusões.</p>
+      <div class="flex gap-2"><button onclick="fecharModal('modal-remover-grupo')" class="flex-1 bg-gray-200 font-bold py-2.5 rounded-xl text-sm">Cancelar</button><button onclick="confirmarRemoverGrupo()" class="flex-1 bg-red-600 text-white font-bold py-2.5 rounded-xl text-sm">Excluir grupo</button></div>
     </div>
   </div>
 
@@ -3228,7 +3243,7 @@
         return `<div class="card p-3 text-sm space-y-1.5">
           <div class="flex justify-between items-start">
             <div><p class="font-extrabold text-gray-900">${g.nome}</p><p class="text-xs text-gray-500">${d.categoria || ''}${d.raca ? ' • ' + d.raca : ''} • 📍 ${pasto}</p></div>
-            <span class="bg-green-100 text-green-800 font-extrabold px-3 py-1 rounded-full whitespace-nowrap">${g.quantidade || 0} cabeças</span>
+            <div class="flex items-center gap-1.5"><span class="bg-green-100 text-green-800 font-extrabold px-3 py-1 rounded-full whitespace-nowrap">${g.quantidade || 0} cabeças</span>${getPerfil() === 'Administrador Master' ? `<button onclick="abrirModalRemoverGrupo('${g.id}')" title="Excluir grupo" class="bg-red-100 text-red-700 font-bold px-2 py-1 rounded-lg text-xs">🗑️</button>` : ''}</div>
           </div>
           <p class="text-xs text-gray-600">${d.marca ? '✅ ' + d.marca : ''}${d.status ? ' • ' + d.status : ''}${d.origem ? ' • Origem: ' + d.origem : ''}</p>
           ${d.obs ? `<p class="text-xs text-gray-500">${d.obs}</p>` : ''}
@@ -3487,56 +3502,40 @@
       await carregarTudo();
       alert('Boi brinco ' + brinco + ' removido (' + motivo + ') e registrado no histórico.');
     }
+    function abrirModalRemoverGrupo(grupoId) {
+      if (getPerfil() !== 'Administrador Master') return alert('Só o Administrador Master pode excluir grupos.');
+      const g = state.gadoGrupos.find(x => x.id === grupoId);
+      if (!g) return;
+      const nAnimais = state.gadoEventos.filter(e => e.grupo_id === grupoId && e.tipo === 'animal').length;
+      document.getElementById('remover-grupo-id').value = g.id;
+      document.getElementById('remover-grupo-desc').textContent = `${g.nome} — ${g.quantidade || 0} cabeças, ${nAnimais} animal(is) por brinco. Todos os registros do grupo (animais, eventos, GTAs, Dias do Curral) serão apagados.`;
+      document.getElementById('remover-grupo-motivo').value = 'Erro de cadastro';
+      document.getElementById('remover-grupo-obs').value = '';
+      document.getElementById('modal-remover-grupo').classList.remove('hidden');
+    }
+    async function confirmarRemoverGrupo() {
+      const id = document.getElementById('remover-grupo-id').value;
+      const motivo = document.getElementById('remover-grupo-motivo').value;
+      const obs = document.getElementById('remover-grupo-obs').value.trim();
+      const g = state.gadoGrupos.find(x => x.id === id);
+      if (!g) return fecharModal('modal-remover-grupo');
+      fecharModal('modal-remover-grupo');
+      if (!(await confirmarExclusaoCritica(`Excluir grupo de gado ${g.nome} com todos os registros — motivo: ${motivo}`))) return;
+      const { error: errEv } = await db.from('gado_eventos').delete().or(`grupo_id.eq.${id},grupo_destino_id.eq.${id}`);
+      if (errEv) return alert('Erro ao excluir registros do grupo: ' + errEv.message);
+      const { error } = await db.from('gado_grupos').delete().eq('id', id);
+      if (error) return alert('Erro ao excluir grupo: ' + error.message);
+      await registrarExclusao('Grupo de gado excluído', `${g.nome} — motivo: ${motivo}${obs ? ' — ' + obs : ''}`);
+      await registrarAtividade('Fazenda TC', `Excluiu grupo de gado: ${g.nome} (${motivo})`);
+      await carregarTudo();
+      alert('Grupo ' + g.nome + ' excluído com todos os registros (' + motivo + ').');
+    }
     function abrirModalAnimal(grupoId = '') {
       document.getElementById('animal-id').value = '';
       document.getElementById('animal-foto').required = true;
       document.getElementById('form-gado-animal').reset();
       document.getElementById('animal-grupo').innerHTML = state.gadoGrupos.map(g => `<option value="${g.id}" ${g.id === grupoId ? 'selected' : ''}>${g.nome}</option>`).join('');
       document.getElementById('modal-gado-animal').classList.remove('hidden');
-    }
-    async function carregarExemplosGado() {
-      if (!confirm('Carregar exemplos de gado? Serão criados 3 pastos numerados, 3 grupos e 8 animais com brinco.')) return;
-      try {
-        const hoje = dataHojeLocal();
-        const lotesEx = [
-          { nome: 'Pasto 01', hectares: 10, capim: 'Xaraés' },
-          { nome: 'Pasto 02', hectares: 8, capim: 'Xaraés' },
-          { nome: 'Pasto 03', hectares: 12, capim: 'Piatã' },
-        ];
-        const loteIds = {};
-        for (const l of lotesEx) {
-          let ex = state.lotes.find(x => x.nome === l.nome);
-          if (!ex) {
-            const { data, error } = await db.from('lotes').insert({ ...l, autor: getAutor() }).select().single();
-            if (error) throw new Error('Lote ' + l.nome + ': ' + error.message);
-            ex = data;
-          }
-          loteIds[l.nome] = ex.id;
-        }
-        const gruposEx = [
-          { nome: 'Lote 01 - Matrizes', categoria: 'Matriz', raca: 'Nelore', pasto: 'Pasto 01', brincos: [['101', 'Fêmea', 'Matriz'], ['102', 'Fêmea', 'Matriz'], ['103', 'Fêmea', 'Matriz']] },
-          { nome: 'Lote 02 - Bezerros', categoria: 'Bezerro(a)', raca: 'Nelore', pasto: 'Pasto 02', brincos: [['201', 'Macho', 'Bezerro(a)'], ['202', 'Fêmea', 'Bezerro(a)'], ['203', 'Macho', 'Bezerro(a)']] },
-          { nome: 'Lote 03 - Engorda', categoria: 'Engorda', raca: 'Cruzamento Industrial', pasto: 'Pasto 03', brincos: [['301', 'Macho', 'Boi'], ['302', 'Macho', 'Boi']] },
-        ];
-        for (const g of gruposEx) {
-          let grp = state.gadoGrupos.find(x => x.nome === g.nome);
-          if (!grp) {
-            const { data, error } = await db.from('gado_grupos').insert({ nome: g.nome, lote_id: loteIds[g.pasto], quantidade: g.brincos.length, autor: getAutor() }).select().single();
-            if (error) throw new Error('Grupo ' + g.nome + ': ' + error.message);
-            grp = data;
-            await db.from('gado_eventos').insert({ grupo_id: grp.id, tipo: 'cadastro', quantidade: g.brincos.length, data: hoje, observacao: `Categoria: ${g.categoria}\nRaça: ${g.raca}\nStatus: Vacinado Aftosa / Brucelose\nOrigem: Cria própria\nMarca TC: Marca TC confirmada\nObs: Grupo de exemplo`, autor: getAutor() });
-          }
-          for (const [brinco, sexo, cat] of g.brincos) {
-            const ja = state.gadoEventos.some(e => e.grupo_id === grp.id && e.tipo === 'animal' && (e.observacao || '').includes('Brinco: ' + brinco));
-            if (!ja) await db.from('gado_eventos').insert({ grupo_id: grp.id, tipo: 'animal', quantidade: 1, data: hoje, observacao: `Brinco: ${brinco}\nCategoria: ${cat}\nSexo: ${sexo}\nObs: Animal de exemplo — tire a foto depois em + Animal`, autor: getAutor() });
-          }
-        }
-        await registrarAtividade('Fazenda TC', 'Carregou exemplos de gado: 3 pastos, 3 grupos e 8 animais com brinco');
-        await carregarTudo();
-        alert('✅ Exemplos carregados! Veja os 3 pastos numerados e os brincos 101-103, 201-203 e 301-302.');
-      } catch (err) {
-        alert('Erro ao carregar exemplos: ' + err.message);
-      }
     }
     document.getElementById('form-gado-animal').addEventListener('submit', async (e) => {
       e.preventDefault();
