@@ -1332,6 +1332,14 @@
     }
     async function carregarUsuarios() {
       try {
+        // Lista via RPC (SECURITY DEFINER) — o SELECT direto é bloqueado pelo RLS e volta vazio
+        const { data, error } = await db.rpc('usuarios_listar');
+        if (!error && data) {
+          state.usuarios = (data || []).filter(u => !u.nome.startsWith('__'));
+          return state.usuarios;
+        }
+      } catch (_) {}
+      try {
         const { data } = await db.from('usuarios_app').select('*').order('nome');
         state.usuarios = (data || []).filter(u => !u.nome.startsWith('__'));
       } catch (_) { state.usuarios = []; }
