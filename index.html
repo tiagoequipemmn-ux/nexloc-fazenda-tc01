@@ -372,6 +372,10 @@
       <!-- ABA GADO TC -->
       <section id="aba-gado" class="hidden space-y-4">
         <div id="resumo-gado" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div class="flex gap-2 items-center">
+          <span class="text-xs font-bold text-gray-600 whitespace-nowrap">🗓️ Idade:</span>
+          <select id="filtro-gado-faixa" onchange="renderizarFazenda()" class="flex-1 p-2 border rounded-xl text-xs font-bold"><option value="">Todas as idades</option><option value="0-12">0 a 12 meses</option><option value="13-24">13 a 24 meses</option><option value="25-36">25 a 36 meses</option><option value="+36">Mais de 36 meses</option></select>
+        </div>
         <div class="flex gap-2">
           <button onclick="abrirModalCurral()" class="flex-1 bg-amber-500 text-gray-900 font-bold px-4 py-3 rounded-xl text-sm shadow">🐂 + Dia do Curral</button>
           <button onclick="abrirModalGta()" class="flex-1 bg-green-700 text-white font-bold px-4 py-3 rounded-xl text-sm shadow">📄 + Movimentação GTA</button>
@@ -3156,9 +3160,21 @@
       chavesFaixa.forEach(([k]) => totaisFaixa[k] = 0);
       state.gadoGrupos.forEach(g => {
         const cad = state.gadoEventos.filter(e => e.grupo_id === g.id && e.tipo === 'cadastro').sort((a, b) => new Date(b.data) - new Date(a.data))[0];
-        chavesFaixa.forEach(([k, r]) => totaisFaixa[k] += pegaFaixa(cad?.observacao, r));
+        let somaCad = 0;
+        chavesFaixa.forEach(([k, r]) => { const v = pegaFaixa(cad?.observacao, r); somaCad += v; totaisFaixa[k] += v; });
+        // Se o cadastro não informou faixas, a faixa de cada boi vem do brinco (data de nasc. ou categoria) — o boi do pasto passa a contar no GTA.
+        if (somaCad === 0) {
+          state.gadoEventos.filter(e => e.grupo_id === g.id && e.tipo === 'animal').forEach(a => {
+            const linhas = (a.observacao || '').split('\n');
+            const pega = (r) => { const l = linhas.find(x => x.startsWith(r)); return l ? l.slice(r.length).trim() : ''; };
+            const fx = faixaAnimal(pega('Nasc.:'), pega('Sexo:')) || faixaCategoria(pega('Categoria:'), pega('Sexo:'));
+            if (fx && totaisFaixa[fx] != null) totaisFaixa[fx] += 1;
+          });
+          return;
+        }
         // Eventos: nascimento/compra somam, venda/morte subtraem, transferencia move entre grupos,
         // evolucao move de faixa. GTA é só documento — os animais já estão no cadastro/entrada.
+        // Quando as faixas vêm dos brincos (cadastro sem faixa), os eventos não mexem nas faixas: o brinco é a fonte.
         state.gadoEventos.filter(e => (e.grupo_id === g.id || e.grupo_destino_id === g.id) && e.tipo !== 'cadastro' && e.tipo !== 'animal').forEach(e => {
           if (e.tipo === 'gta') return;
           if (e.tipo === 'evolucao') {
@@ -3187,24 +3203,28 @@
       const totalGeralFaixas = Object.values(totaisFaixa).reduce((a, b) => a + b, 0);
       const totalQuant = state.gadoGrupos.reduce((a, g) => a + Number(g.quantidade || 0), 0);
       const gapFaixa = totalQuant - totalGeralFaixas;
+      const filtroFaixa = document.getElementById('filtro-gado-faixa')?.value || '';
+      const hl = (banda) => filtroFaixa === banda ? ' bg-amber-100 rounded' : '';
       const elResumo = document.getElementById('resumo-faixas-gta');
       if (elResumo) elResumo.innerHTML = `<p class="font-extrabold text-gray-800 mb-2">📊 Resumo GTA por faixa etária — Total: ${totalGeralFaixas} cabeças</p>${gapFaixa !== 0 ? `<p class="text-[11px] text-amber-700 mb-1">⚠️ ${Math.abs(gapFaixa)} cabeça(s) ${gapFaixa > 0 ? 'sem faixa informada — preencha as faixas nos eventos de entrada/saída.' : 'a mais nas faixas do que no cadastro — revise os eventos.'}</p>` : ''}
         <div class="grid grid-cols-3 gap-1 text-center font-bold">
           <div class="bg-gray-100 rounded-lg p-1.5">Faixa</div><div class="bg-gray-100 rounded-lg p-1.5">Machos</div><div class="bg-gray-100 rounded-lg p-1.5">Fêmeas</div>
-          <div class="p-1">0-12m</div><div class="p-1">${totaisFaixa['0-12M']}</div><div class="p-1">${totaisFaixa['0-12F']}</div>
-          <div class="p-1">13-24m</div><div class="p-1">${totaisFaixa['13-24M']}</div><div class="p-1">${totaisFaixa['13-24F']}</div>
-          <div class="p-1">25-36m</div><div class="p-1">${totaisFaixa['25-36M']}</div><div class="p-1">${totaisFaixa['25-36F']}</div>
-          <div class="p-1">+36m</div><div class="p-1">${totaisFaixa['+36M']}</div><div class="p-1">${totaisFaixa['+36F']}</div>
+          <div class="p-1${hl('0-12')}">0-12m</div><div class="p-1${hl('0-12')}">${totaisFaixa['0-12M']}</div><div class="p-1${hl('0-12')}">${totaisFaixa['0-12F']}</div>
+          <div class="p-1${hl('13-24')}">13-24m</div><div class="p-1${hl('13-24')}">${totaisFaixa['13-24M']}</div><div class="p-1${hl('13-24')}">${totaisFaixa['13-24F']}</div>
+          <div class="p-1${hl('25-36')}">25-36m</div><div class="p-1${hl('25-36')}">${totaisFaixa['25-36M']}</div><div class="p-1${hl('25-36')}">${totaisFaixa['25-36F']}</div>
+          <div class="p-1${hl('+36')}">+36m</div><div class="p-1${hl('+36')}">${totaisFaixa['+36M']}</div><div class="p-1${hl('+36')}">${totaisFaixa['+36F']}</div>
         </div>`;
       const elGado = document.getElementById('resumo-gado');
       if (elGado) {
-        const machos = ['0-12M', '13-24M', '25-36M', '+36M'].reduce((a, k) => a + (totaisFaixa[k] || 0), 0);
-        const femeas = ['0-12F', '13-24F', '25-36F', '+36F'].reduce((a, k) => a + (totaisFaixa[k] || 0), 0);
+        const bandasFiltro = filtroFaixa ? [filtroFaixa] : ['0-12', '13-24', '25-36', '+36'];
+        const machos = bandasFiltro.reduce((a, b) => a + (totaisFaixa[b + 'M'] || 0), 0);
+        const femeas = bandasFiltro.reduce((a, b) => a + (totaisFaixa[b + 'F'] || 0), 0);
+        const rotuloFaixa = !filtroFaixa ? 'Todas as faixas' : (filtroFaixa === '+36' ? 'Mais de 36 meses' : `De ${filtroFaixa.replace('-', ' a ')} meses`);
         const proxG = state.agenda.filter(a => a.data_hora && new Date(a.data_hora) >= new Date() && a.status !== 'Concluído').sort((a, b) => new Date(a.data_hora) - new Date(b.data_hora))[0];
         elGado.innerHTML = `
-        <div class="card p-3 border-l-4 border-green-600"><p class="text-xs text-gray-500 font-semibold">🐂 Total de Cabeças (Marca TC)</p><p class="text-lg font-extrabold">${totalGeralFaixas} cabeças</p><p class="text-[11px] text-gray-500">Saldo GTA por faixa etária</p></div>
-        <div class="card p-3 border-l-4 border-blue-600"><p class="text-xs text-gray-500 font-semibold">♂️ Total Machos</p><p class="text-lg font-extrabold">${machos}</p><p class="text-[11px] text-gray-500">Todas as faixas</p></div>
-        <div class="card p-3 border-l-4 border-pink-500"><p class="text-xs text-gray-500 font-semibold">♀️ Total Fêmeas</p><p class="text-lg font-extrabold">${femeas}</p><p class="text-[11px] text-gray-500">Todas as faixas</p></div>
+        <div class="card p-3 border-l-4 border-green-600"><p class="text-xs text-gray-500 font-semibold">🐂 Total de Cabeças (Marca TC)</p><p class="text-lg font-extrabold">${machos + femeas} cabeças</p><p class="text-[11px] text-gray-500">${filtroFaixa ? rotuloFaixa : 'Saldo GTA por faixa etária'}</p></div>
+        <div class="card p-3 border-l-4 border-blue-600"><p class="text-xs text-gray-500 font-semibold">♂️ Total Machos</p><p class="text-lg font-extrabold">${machos}</p><p class="text-[11px] text-gray-500">${rotuloFaixa}</p></div>
+        <div class="card p-3 border-l-4 border-pink-500"><p class="text-xs text-gray-500 font-semibold">♀️ Total Fêmeas</p><p class="text-lg font-extrabold">${femeas}</p><p class="text-[11px] text-gray-500">${rotuloFaixa}</p></div>
         <div class="card p-3 border-l-4 border-purple-600"><p class="text-xs text-gray-500 font-semibold">💉 Próximo Manejo / Vacinação</p><p class="text-sm font-extrabold">${proxG ? proxG.servico : 'Nenhum agendado'}</p><p class="text-[11px] text-gray-500">${proxG ? new Date(proxG.data_hora).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (proxG.local ? ' • ' + proxG.local : '') : 'Agende na aba Serviços'}</p></div>`;
       }
       const alertasIdade = [];
@@ -3463,6 +3483,16 @@
       const suf = (sexo || '').toLowerCase().startsWith('f') ? 'F' : 'M';
       return banda + suf;
     }
+    function faixaCategoria(categoria, sexo) {
+      const c = (categoria || '').toLowerCase();
+      const suf = (sexo || '').toLowerCase().startsWith('f') ? 'F' : 'M';
+      let banda = null;
+      if (c.includes('bezerro') || c.includes('cria')) banda = '0-12';
+      else if (c.includes('novilh') || c.includes('recria')) banda = '13-24';
+      else if (c.includes('garrote')) banda = '25-36';
+      else if (c.includes('matriz') || c.includes('boi') || c.includes('touro') || c.includes('engorda') || c.includes('reprodutor')) banda = '+36';
+      return banda ? banda + suf : null;
+    }
     function abrirModalRemoverAnimal(eventId) {
       if (getPerfil() !== 'Administrador Master') return alert('Só o Administrador Master pode remover bois.');
       const a = state.gadoEventos.find(e => e.id === eventId);
@@ -3594,6 +3624,7 @@
       toggleGadoEvento();
     }
     function abrirModalGadoEvento(grupoId = '') {
+      if (!state.gadoGrupos.length) return alert('Ainda não há nenhum grupo de gado. Crie primeiro em "+ Novo Grupo" e depois registre o evento.');
       const sel = document.getElementById('gado-ev-grupo-sel');
       sel.innerHTML = state.gadoGrupos.map(g => `<option value="${g.id}" ${g.id === grupoId ? 'selected' : ''}>${g.nome} (${g.quantidade || 0} cab.)</option>`).join('');
       document.getElementById('gado-ev-destino').innerHTML = state.lotes.map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
