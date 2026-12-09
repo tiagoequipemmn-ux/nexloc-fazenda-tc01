@@ -1043,10 +1043,11 @@
   <div id="modal-lote" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
       <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-extrabold text-lg">🌱 Novo Lote de Campo</h3>
+        <h3 id="titulo-modal-lote" class="font-extrabold text-lg">🌱 Novo Lote de Campo</h3>
         <button onclick="fecharModal('modal-lote')" class="text-gray-400 text-xl">&times;</button>
       </div>
       <form id="form-lote" class="space-y-3">
+        <input type="hidden" id="lote-id" />
         <div><label class="block text-xs font-bold text-gray-600">Nome do lote *</label><input type="text" id="lote-nome" required placeholder="Ex: Pasto 01" class="w-full p-2.5 border rounded-xl text-sm" /></div>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="block text-xs font-bold text-gray-600">Hectares</label><input type="number" step="0.1" id="lote-ha" value="0" class="w-full p-2.5 border rounded-xl text-sm" /></div>
@@ -3129,6 +3130,10 @@
           <div class="flex justify-between items-start"><div><p class="font-bold">${l.nome}</p><p class="text-xs text-gray-500">${l.hectares ? l.hectares + ' ha' : ''}${l.capim ? ' • Capim ' + l.capim : ''}</p></div><span class="text-xs font-bold px-2 py-1 rounded-full ${gruposAqui.length ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}">${gruposAqui.length ? 'Ocupado' : 'Em descanso'}</span></div>
           ${gruposAqui.length ? `<p class="text-xs">🐂 ${gruposAqui.map(g => g.nome + ' (' + (g.quantidade || 0) + ')').join(', ')} — ${cabecas} cabeça(s)${dias != null ? ` • há ${dias} dia(s) neste pasto` : ''}</p>` : '<p class="text-xs text-gray-400">Sem gado no momento.</p>'}
           ${manuts.length ? `<p class="text-xs text-gray-600 border-t pt-1.5">🛠️ Últimas manutenções: ${manuts.map(x => x.tipo + ' em ' + String(x.data).slice(0, 10).split('-').reverse().join('/')).join(' • ')}</p>` : '<p class="text-xs text-gray-400 border-t pt-1.5">Sem manutenção registrada.</p>'}
+          <div class="flex gap-2">
+            <button onclick="abrirModalLote('${l.id}')" class="flex-1 py-2 rounded-xl bg-amber-500 text-gray-900 font-bold text-xs">✏️ Editar nome</button>
+            ${getPerfil() === 'Administrador Master' ? `<button onclick="excluirLote('${l.id}')" class="flex-1 py-2 rounded-xl bg-red-100 text-red-700 font-bold text-xs">🗑️ Remover</button>` : ''}
+          </div>
           <button onclick="abrirModalLoteManut('${l.id}')" class="w-full py-2 rounded-xl bg-green-100 text-green-800 font-bold text-xs">+ Registrar manutenção do pasto</button>
         </div>`;
       }).join('') || '<p class="text-gray-400 text-sm">Nenhum lote cadastrado.</p>';
@@ -3757,7 +3762,16 @@
       e.target.reset();
       await carregarTudo();
     });
-    function abrirModalLote() {
+    function abrirModalLote(id = '') {
+      const l = state.lotes.find(x => x.id === id);
+      document.getElementById('form-lote').reset();
+      document.getElementById('lote-id').value = l ? l.id : '';
+      document.getElementById('titulo-modal-lote').textContent = l ? '✏️ Editar Lote de Campo' : '🌱 Novo Lote de Campo';
+      if (l) {
+        document.getElementById('lote-nome').value = l.nome || '';
+        document.getElementById('lote-ha').value = l.hectares ?? 0;
+        document.getElementById('lote-capim').value = l.capim || '';
+      }
       document.getElementById('modal-lote').classList.remove('hidden');
     }
     document.getElementById('form-lote').addEventListener('submit', async (e) => {
@@ -3765,14 +3779,32 @@
       const nome = document.getElementById('lote-nome').value.trim();
       const hectares = Number(document.getElementById('lote-ha').value || 0);
       const capim = document.getElementById('lote-capim').value.trim();
-      const { error } = await db.from('lotes').insert({ nome, hectares, capim, autor: getAutor() });
+      const loteId = document.getElementById('lote-id').value;
+      const { error } = loteId
+        ? await db.from('lotes').update({ nome, hectares, capim }).eq('id', loteId)
+        : await db.from('lotes').insert({ nome, hectares, capim, autor: getAutor() });
       if (error) return alert('Erro ao salvar lote: ' + error.message);
-      await registrarAtividade('Fazenda TC', `Cadastrou lote de campo: ${nome}`);
+      await registrarAtividade('Fazenda TC', `${loteId ? 'Editou' : 'Cadastrou'} lote de campo: ${nome}`);
       fecharModal('modal-lote');
       document.getElementById('form-lote').reset();
+      document.getElementById('lote-id').value = '';
       await carregarTudo();
       alert('✅ Lote salvo!');
     });
+    async function excluirLote(id) {
+      if (getPerfil() !== 'Administrador Master') return alert('Só o Administrador Master pode remover pastos.');
+      const l = state.lotes.find(x => x.id === id);
+      if (!l) return;
+      const gruposAqui = state.gadoGrupos.filter(g => String(g.lote_id) === String(id));
+      if (gruposAqui.length) return alert(`Não dá para remover ${l.nome}: ${gruposAqui.map(g => g.nome).join(', ')} ainda está(ão) neste pasto. Mova o grupo de pasto primeiro (botão "Mover de pasto" no grupo).`);
+      if (!(await confirmarExclusaoCritica(`Excluir pasto ${l.nome}`))) return;
+      const { error } = await db.from('lotes').delete().eq('id', id);
+      if (error) return alert('Erro ao remover pasto: ' + error.message);
+      await registrarExclusao('Pasto excluído', l.nome);
+      await registrarAtividade('Fazenda TC', `Excluiu pasto: ${l.nome}`);
+      await carregarTudo();
+      alert('Pasto ' + l.nome + ' removido.');
+    }
 
     function abrirModalImplemento(id = '') {
       const imp = state.implementos.find(x => x.id === id);
