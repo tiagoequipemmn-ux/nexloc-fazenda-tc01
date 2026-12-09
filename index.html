@@ -2091,10 +2091,10 @@
     function renderizarUltimasMovimentacoes() {
       const el = document.getElementById('lista-ultimas-mov');
       if (!el) return;
-      const ultimas = (state.atividades || []).slice(0, 8);
+      const ultimas = (state.atividades || []).filter(a => a.area !== 'usuarios' && a.area !== 'exclusoes').slice(0, 8);
       el.innerHTML = ultimas.map(a => `
         <div class="flex justify-between items-start bg-gray-50 p-2.5 rounded-xl">
-          <div><span class="font-bold text-green-800">${a.autor || 'Equipe'}</span> <span class="text-xs bg-gray-100 px-2 py-0.5 rounded">${a.area || 'Geral'}</span><p class="text-gray-700 mt-0.5">${a.mensagem}</p></div>
+          <div><span class="font-bold text-green-800">${a.autor || 'Equipe'}</span> <span class="text-xs bg-gray-100 px-2 py-0.5 rounded">${a.area || 'Geral'}</span><p class="text-gray-700 mt-0.5">${textoAtividade(a)}</p></div>
           <span class="text-[11px] text-gray-400 whitespace-nowrap ml-2">${a.created_at ? new Date(a.created_at).toLocaleString('pt-BR') : ''}</span>
         </div>`).join('') || '<p class="text-gray-400">Nenhuma movimentação registrada ainda.</p>';
     }
@@ -3814,13 +3814,26 @@
     // =========================================================================
     // ATUALIZAÇÕES
     // =========================================================================
+    function textoAtividade(a) {
+      const msg = String(a.mensagem || '');
+      if (!msg) return '';
+      // Registros antigos de usuário vinham como JSON bruto (com senha_hash) — nunca exibir o hash
+      if (msg.includes('senha_hash') || msg.trim().startsWith('{')) {
+        try {
+          const o = JSON.parse(msg);
+          if (o && typeof o === 'object' && (o.nome || o.perfil)) return `Cadastrou usuário ${o.nome || ''}${o.perfil ? ' (' + o.perfil + ')' : ''}`.trim();
+        } catch (_) {}
+        if (msg.includes('senha_hash')) return 'Registro de usuário (dados sensíveis ocultos)';
+      }
+      return msg;
+    }
     function renderizarAtividades() {
       document.getElementById('lista-atividades').innerHTML = state.atividades.filter(a => a.area !== 'usuarios' && a.area !== 'exclusoes').map(a => `
         <div class="card p-3 text-sm flex justify-between items-start">
           <div>
             <span class="font-bold text-green-800">${a.autor || 'Equipe'}</span>
             <span class="text-xs bg-gray-100 px-2 py-0.5 rounded ml-1">${a.area || 'Geral'}</span>
-            <p class="text-gray-700 mt-1">${a.mensagem}</p>
+            <p class="text-gray-700 mt-1">${textoAtividade(a)}</p>
           </div>
           <span class="text-[11px] text-gray-400">${a.created_at ? new Date(a.created_at).toLocaleString('pt-BR') : ''}</span>
         </div>
