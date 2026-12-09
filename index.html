@@ -1515,6 +1515,17 @@
     });
 
     function sair() {
+      // Se estiver na demo, restaura os dados reais antes de limpar (sairDemo faz o mesmo)
+      if (window._demo) {
+        const backupDemo = _demoBackupLocal || JSON.parse(localStorage.getItem('nexloc_demo_backup') || 'null');
+        if (backupDemo) {
+          if (backupDemo.estoque === null) localStorage.removeItem('nexloc_estoque_itens'); else localStorage.setItem('nexloc_estoque_itens', backupDemo.estoque);
+          if (backupDemo.movs === null) localStorage.removeItem('nexloc_estoque_movs'); else localStorage.setItem('nexloc_estoque_movs', backupDemo.movs);
+          if (backupDemo.fin === null) localStorage.removeItem('nexloc_fin_lancamentos'); else localStorage.setItem('nexloc_fin_lancamentos', backupDemo.fin);
+        }
+        _demoBackupLocal = null;
+        window._demo = false;
+      }
       localStorage.removeItem('nexloc_equipe_token');
       localStorage.removeItem('nexloc_token_expira');
       localStorage.removeItem('nexloc_perfil');
@@ -1925,6 +1936,9 @@
         state.fazenda = [];
         state.gadoGrupos = [];
         state.gadoEventos = [];
+        state.implementos = [];
+        state.lotes = [];
+        state.atividades = state.atividades.filter(a => ['Máquinas', 'Serviços', 'Horímetro', 'Manutenção'].includes(a.area));
       }
 
       // Salva cópia local para funcionar com ligação fraca
@@ -1937,7 +1951,7 @@
         const el = document.getElementById('status-sync');
         if (errosTabelas.length) {
           if (el) el.textContent = '⚠️ Erro ao atualizar (' + errosTabelas.length + ' tabela(s)) — toque em ⟳ de novo';
-        } else if (mostrarFeedback) {
+        } else {
           if (el) el.textContent = '● Atualizado agora';
         }
       }
@@ -1945,7 +1959,7 @@
         // Sem ligação: usa a última cópia salva no celular
         try {
           const cache = JSON.parse(localStorage.getItem('nexloc_cache_v1') || 'null');
-          if (cache && cache.perfil === getPerfil() && cache.usuario === getAutor()) {
+          if (cache && (cache.perfil == null || cache.perfil === getPerfil()) && (cache.usuario == null || cache.usuario === getAutor())) {
             Object.assign(state, { maquinas: cache.maquinas || [], sistemas: cache.sistemas || [], servicos: cache.servicos || [], custos: cache.custos || [], implementos: cache.implementos || [], fazenda: cache.fazenda || [], lotes: cache.lotes || [], gadoGrupos: cache.gadoGrupos || [], gadoEventos: cache.gadoEventos || [], atividades: cache.atividades || [], exclusoes: cache.exclusoes || [], checklists: cache.checklists || [], contratos: cache.contratos || [], trabalhosHora: cache.trabalhosHora || [], guinchos: cache.guinchos || [], agenda: cache.agenda || [], loteManutencoes: cache.loteManutencoes || [], implementoUsos: cache.implementoUsos || [] });
             const b = document.getElementById('offline-banner');
             if (b) { b.classList.remove('hidden'); b.querySelector('div').textContent = `⚠️ Sem ligação — mostrando os dados salvos no celular em ${new Date(cache.quando).toLocaleString('pt-BR')}. Assim que a internet voltar, tudo atualiza sozinho.`; }
@@ -3135,7 +3149,7 @@
       const totalQuant = state.gadoGrupos.reduce((a, g) => a + Number(g.quantidade || 0), 0);
       const gapFaixa = totalQuant - totalGeralFaixas;
       const elResumo = document.getElementById('resumo-faixas-gta');
-      if (elResumo) elResumo.innerHTML = `<p class="font-extrabold text-gray-800 mb-2">📊 Resumo GTA por faixa etária — Total: ${totalGeralFaixas} cabeças</p>${gapFaixa > 0 ? `<p class="text-[11px] text-amber-700 mb-1">⚠️ ${gapFaixa} cabeça(s) sem faixa informada — preencha as faixas nos eventos de entrada/saída.</p>` : ''}
+      if (elResumo) elResumo.innerHTML = `<p class="font-extrabold text-gray-800 mb-2">📊 Resumo GTA por faixa etária — Total: ${totalGeralFaixas} cabeças</p>${gapFaixa !== 0 ? `<p class="text-[11px] text-amber-700 mb-1">⚠️ ${Math.abs(gapFaixa)} cabeça(s) ${gapFaixa > 0 ? 'sem faixa informada — preencha as faixas nos eventos de entrada/saída.' : 'a mais nas faixas do que no cadastro — revise os eventos.'}</p>` : ''}
         <div class="grid grid-cols-3 gap-1 text-center font-bold">
           <div class="bg-gray-100 rounded-lg p-1.5">Faixa</div><div class="bg-gray-100 rounded-lg p-1.5">Machos</div><div class="bg-gray-100 rounded-lg p-1.5">Fêmeas</div>
           <div class="p-1">0-12m</div><div class="p-1">${totaisFaixa['0-12M']}</div><div class="p-1">${totaisFaixa['0-12F']}</div>
@@ -3584,6 +3598,7 @@
       }
       const grupoDestino = tipo === 'transferencia' ? document.getElementById('gado-ev-grupo-destino').value : '';
       if (tipo === 'transferencia' && (!grupoDestino || grupoDestino === grupoId)) return alert('Escolha um grupo de destino diferente do grupo de origem.');
+      if (tipo === 'evolucao' && !fxEv.some(v => v > 0)) return alert('Para registrar a evolução, informe a quantidade na grade de faixas (faixa de origem).');
       const { error } = await db.from('gado_eventos').insert({ grupo_id: grupoId, tipo, quantidade: qtd, peso_medio: peso, data: dataEv, observacao: partes.join('\n'), autor: getAutor(), ...(grupoDestino ? { grupo_destino_id: grupoDestino } : {}) });
       if (error) return alert('Erro ao salvar evento: ' + error.message);
       if (custo) {
@@ -4162,7 +4177,7 @@
         rec.mensal = state.contratos.filter(c => c.status !== 'Encerrado').reduce((a, c) => a + Number(c.valor_mensal || 0), 0);
         rec.horas = state.trabalhosHora.filter(t => !t.uso_interno && finMesDe(t.data) === mes).reduce((a, t) => a + (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), 0);
         rec.guincho = state.guinchos.filter(g => finMesDe(g.data_hora) === mes).reduce((a, g) => a + Number(g.valor || 0), 0);
-        const maqComContrato = new Set(state.contratos.filter(c => c.status !== 'Encerrado').map(c => c.maquina_id));
+        const maqComContrato = new Set(state.contratos.filter(c => c.status !== 'Encerrado' && finMesDe(c.data_inicio || c.created_at) <= mes).map(c => c.maquina_id));
         const receitaDuplicada = (x) => ['Locação', 'Mensal'].includes(x.categoria) && maqComContrato.has(x.vinculoId);
         rec.manualN = manuais.filter(x => x.tipo === 'receita' && x.empresa === 'NexLoc' && !receitaDuplicada(x)).reduce((a, x) => a + Number(x.valor || 0), 0);
       }
@@ -4243,7 +4258,7 @@
       const itens = [];
       const fotoDe = (desc) => { const m = String(desc || '').match(/Foto:\s*(\S+)/); return m ? m[1] : ''; };
       if (incN) {
-        state.contratos.filter(c => c.status !== 'Encerrado' && finMesDe(c.data_inicio || c.created_at) <= mes).forEach(c => itens.push({ data: mes + '-' + String(c.dia_vencimento || 1).padStart(2, '0'), tipo: 'entrada', empresa: 'NexLoc', desc: `Aluguel mensal — ${c.cliente}${c.obra ? ' • ' + c.obra : ''} (${nomeMaquina(c.maquina_id)})`, valor: Number(c.valor_mensal || 0), foto: '' }));
+        state.contratos.filter(c => c.status !== 'Encerrado' && finMesDe(c.data_inicio || c.created_at) <= mes).forEach(c => { const ultDia = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate(); const diaV = Math.min(Number(c.dia_vencimento || 1), ultDia); itens.push({ data: mes + '-' + String(diaV).padStart(2, '0'), tipo: 'entrada', empresa: 'NexLoc', desc: `Aluguel mensal — ${c.cliente}${c.obra ? ' • ' + c.obra : ''} (${nomeMaquina(c.maquina_id)})`, valor: Number(c.valor_mensal || 0), foto: '' }); });
         state.trabalhosHora.filter(t => !t.uso_interno && finMesDe(t.data) === mes).forEach(t => itens.push({ data: finDataDe(t.data), tipo: 'entrada', empresa: 'NexLoc', desc: `Por hora — ${t.cliente} (${nomeMaquina(t.maquina_id)} • ${((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0))).toFixed(1)}h)`, valor: (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), foto: '' }));
         state.guinchos.filter(g => finMesDe(g.data_hora) === mes).forEach(g => itens.push({ data: finDataDe(g.data_hora), tipo: 'entrada', empresa: 'NexLoc', desc: `Guincho — ${g.origem} → ${g.destino} (${nomeMaquina(g.maquina_id)})`, valor: Number(g.valor || 0), foto: '' }));
         state.custos.filter(c => finMesDe(c.data || c.created_at) === mes).forEach(c => itens.push({ data: finDataDe(c.data || c.created_at), origem: 'custos', id: c.id, tipo: 'saida', empresa: 'NexLoc', desc: `Custo frota — ${nomeMaquina(c.maquina_id)} • ${c.categoria} — ${String(c.descricao || '').split(' | ')[0]}`, valor: Number(c.valor || 0), foto: fotoDe(c.descricao) }));
@@ -4252,7 +4267,7 @@
         state.fazenda.filter(f => finMesDe(f.data || f.created_at) === mes).forEach(f => itens.push({ data: finDataDe(f.data || f.created_at), origem: 'fazenda', id: f.id, tipo: 'saida', empresa: 'Fazenda TC', desc: String(f.descricao || '').split(' | ')[0], valor: Number(f.valor || 0), foto: fotoDe(f.descricao) }));
         state.trabalhosHora.filter(t => t.uso_interno && finMesDe(t.data) === mes).forEach(t => itens.push({ data: finDataDe(t.data), tipo: 'saida', empresa: 'Fazenda TC', desc: `Horas máquina — uso interno (${nomeMaquina(t.maquina_id)} • ${((Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0))).toFixed(1)}h)`, valor: (Number(t.horimetro_final || 0) - Number(t.horimetro_inicial || 0)) * Number(t.valor_hora || 0), foto: '' }));
       }
-      const maqComContratoEx = new Set(state.contratos.filter(c => c.status !== 'Encerrado').map(c => c.maquina_id));
+      const maqComContratoEx = new Set(state.contratos.filter(c => c.status !== 'Encerrado' && finMesDe(c.data_inicio || c.created_at) <= mes).map(c => c.maquina_id));
       lerFinManuais().filter(x => finMesDe(x.data) === mes && (empresa === 'ambas' || x.empresa === empresa) && !(x.tipo === 'receita' && x.empresa === 'NexLoc' && ['Locação', 'Mensal'].includes(x.categoria) && maqComContratoEx.has(x.vinculoId))).forEach(x => itens.push({ data: x.data, origem: 'manual', id: x.id, tipo: x.tipo === 'receita' ? 'entrada' : 'saida', empresa: x.empresa, desc: `Manual — ${x.categoria}${x.vinculo ? ' • ' + x.vinculo : ''}${x.obs ? ' — ' + x.obs : ''}`, valor: Number(x.valor || 0), foto: x.foto || '' }));
       return itens.sort((a, b) => String(b.data).localeCompare(String(a.data)));
     }
